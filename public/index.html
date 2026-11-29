@@ -271,6 +271,8 @@ form.autoedit [data-own]{display:none!important}
 .merow{display:flex;align-items:center;gap:14px;background:var(--field);border-radius:20px;padding:14px 16px;width:100%}
 #who-row{background:var(--surface);border:1px solid var(--line);text-align:left}
 #who-row .go{font-size:.9375rem;font-weight:700;background:var(--field);border-radius:999px;padding:11px 16px;flex:none}
+#open-mem{text-align:left}
+#open-mem .go{font-size:.9375rem;font-weight:700;background:var(--surface);border-radius:999px;padding:11px 16px;flex:none}
 .merow .rt{flex:1;min-width:0}.merow b{display:block;font-size:1.0625rem}.merow .rt span{font-size:.9rem;color:var(--muted)}
 .sugg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--field);border-radius:16px;padding:12px 14px;font-weight:600}
 .sugg i{width:26px;height:26px;border-radius:50%;background:var(--c);flex:none;display:block}
@@ -300,7 +302,6 @@ form.autoedit [data-own]{display:none!important}
 .btn.ghost{background:transparent;color:var(--fg);box-shadow:0 0 0 1.5px var(--line) inset}
 .btn.danger{background:transparent;color:var(--danger);box-shadow:0 0 0 1.5px var(--danger) inset}
 
-.mem h2{font-size:.75rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:8px 0}
 .rows{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .row{display:flex;align-items:center;gap:14px;padding:16px;min-height:76px;width:100%;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
@@ -514,10 +515,6 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
     <label class="pick" for="show"><span>Show</span><select id="show"><option value="all">Everything</option><option value="shared">Shared with us both</option><option value="mine">Just mine</option><option value="auto">UK bank holidays and interesting dates</option></select></label>
   </div>
   <main class="wall" id="wall" aria-live="polite"></main>
-  <section class="mem" id="mem" hidden>
-    <h2>Memories</h2>
-    <div class="rows" id="mem-rows"></div>
-  </section>
 </div>
 
 <div class="sheet" id="gate" hidden>
@@ -541,6 +538,13 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   </form>
 </div>
 <div class="detail" id="detail" hidden></div>
+<div class="sheet" id="memories" hidden>
+  <div class="panel" role="dialog" aria-label="Memories">
+    <div class="phead"><h2>Memories</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <p class="hint">Events that have been and gone, most recent first. Tap one to look back at it.</p>
+    <div class="rows" id="mem-rows"></div>
+  </div>
+</div>
 <div class="sheet" id="activity" hidden>
   <div class="panel" role="dialog" aria-label="Activity">
     <div class="phead"><h2>Activity</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
@@ -554,6 +558,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
     <div class="phead"><h2>Menu</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
     <button type="button" class="merow" id="me-row"></button>
     <div class="acts"><button class="btn" type="button" id="manage-add">+ Add a date</button></div>
+    <button type="button" class="merow" id="open-mem" hidden></button>
     <p class="hint">Your dates. Tap one to change or delete it.</p>
     <div class="rows" id="manage-rows"></div>
     <div class="acts"><button class="btn ghost" type="button" id="clear-examples" hidden>Remove the examples</button><button class="btn" type="button" id="invite">Invite your partner</button><button class="btn ghost" type="button" id="show-pass">Show the passcode</button><button class="btn ghost" type="button" id="reload">Check for updates</button></div>
@@ -937,8 +942,11 @@ function render(){
     wall.innerHTML=list.length?list.map(a=>cardHTML(a.ev,a.ev.important?"lrow big":"lrow")).join("")
       :'<div class="empty"><b>Nothing to show here</b><p>'+(view.show==="mine"?"You have no private events. Choose Everything to see the shared ones.":"Every event is private. Choose Everything to see them.")+"</p></div>";
   }
-  $("mem").hidden=!past.length;
-  $("mem-rows").innerHTML=past.map(a=>rowHTML(a.ev,(-a.I.days)+(a.I.days===-1?" day ago":" days ago"),"View")).join("");
+  /* past events live on their own Memories page, opened from the menu */
+  $("open-mem").hidden=!past.length;
+  $("open-mem").innerHTML='<span class="av md">'+past.length+'</span><span class="rt"><b>Memories</b><span>'+(past.length===1?"1 past event":past.length+" past events")+'</span></span><span class="go">View</span>';
+  $("mem-rows").innerHTML=past.length?past.map(a=>rowHTML(a.ev,(-a.I.days)+(a.I.days===-1?" day ago":" days ago"),"View")).join("")
+    :'<div class="row"><span class="rt"><span>No memories yet. An event moves here the day after it happens.</span></span></div>';
   $("quick-add").hidden=!canWrite;$("who-row").hidden=!!me||!pass||!loaded;
   renderManage();
   if(openId){const ev=findEv(openId);if(ev)renderDetail(ev);else closeDetail()}
@@ -1038,7 +1046,7 @@ function setTint(c){
   const m=document.createElement("meta");m.name="theme-color";m.content=c?page:"#211D38";document.head.appendChild(m);
 }
 function lock(){
-  const sheetOpen=!$("activity").hidden||!$("manage").hidden||!$("editor").hidden||!$("gate").hidden||!$("profile").hidden,open=!!openId||sheetOpen;
+  const sheetOpen=!$("activity").hidden||!$("memories").hidden||!$("manage").hidden||!$("editor").hidden||!$("gate").hidden||!$("profile").hidden,open=!!openId||sheetOpen;
   if(open&&!wasOpen)homeY=window.scrollY;
   $("app").hidden=open;$("detail").hidden=!openId||sheetOpen;
   // the event page is one solid colour edge to edge, including behind the phone's status bar
@@ -1090,7 +1098,9 @@ $("wall").addEventListener("click",e=>{
   const c=e.target.closest(".card");if(c)openDetail(c.dataset.id);
 });
 function rowClick(e,from){const r=e.target.closest("[data-edit]");if(!r||!canWrite)return;const ev=events.find(x=>x.id===r.dataset.edit);if(ev)openEditor(ev,from)}
-$("mem-rows").addEventListener("click",e=>{const r=e.target.closest("[data-edit]");if(r)openDetail(r.dataset.edit)});
+let memBack=false,memFrom=false;
+$("open-mem").addEventListener("click",()=>{history.pushState({oc:1},"");memBack=!$("manage").hidden;$("manage").hidden=true;$("memories").hidden=false;lock()});
+$("mem-rows").addEventListener("click",e=>{const r=e.target.closest("[data-edit]");if(!r||!findEv(r.dataset.edit))return;memFrom=true;$("memories").hidden=true;openDetail(r.dataset.edit)});
 $("manage-rows").addEventListener("click",e=>rowClick(e,"manage"));
 let back=null;
 function closeEditor(){$("editor").hidden=true;if(back==="manage")$("manage").hidden=false;back=null;lock()}
@@ -1101,8 +1111,14 @@ window.addEventListener("popstate",()=>{
   if(!$("profile").hidden)closeProfile();
   else if(!$("editor").hidden)closeEditor();
   else if(!$("manage").hidden){$("manage").hidden=true;lock()}
-  else if(openId){closeDetail();if(actBack){actBack=false;$("activity").hidden=false;drawActivity();lock()}}
+  else if(openId)closeDetail();
+  else if(!$("memories").hidden){$("memories").hidden=true;if(memBack){memBack=false;$("manage").hidden=false}lock()}
   else if(!$("activity").hidden){$("activity").hidden=true;lock()}
+  /* an event opened from Memories or Activity goes back to that list, including after it is deleted */
+  if(!openId&&$("editor").hidden&&$("manage").hidden&&$("profile").hidden&&$("activity").hidden&&$("memories").hidden){
+    if(memFrom){memFrom=false;$("memories").hidden=false;lock()}
+    else if(actBack){actBack=false;$("activity").hidden=false;drawActivity();lock()}
+  }
 });
 /* ---------- activity: who added or changed what ---------- */
 let activity=[],seenAt=0,actBack=false,shownSeen=0,wantOpen="";
@@ -1164,7 +1180,7 @@ function goTapped(id,last){
   if(!id||!pass)return;
   if(id!=="activity"&&findEv(id)){wantOpen="";if(openId===id)return;
     if(!$("gate").hidden||!$("editor").hidden)return;
-    if(!$("profile").hidden||!$("manage").hidden||!$("activity").hidden||openId){$("profile").hidden=true;$("manage").hidden=true;$("activity").hidden=true;actBack=false;pfBack=false;if(openId)closeDetail();else lock()}
+    if(!$("profile").hidden||!$("manage").hidden||!$("activity").hidden||!$("memories").hidden||openId){$("profile").hidden=true;$("manage").hidden=true;$("activity").hidden=true;$("memories").hidden=true;actBack=false;pfBack=false;memBack=false;memFrom=false;if(openId)closeDetail();else lock()}
     openDetail(id);return}
   if(id!=="activity"&&!last){wantOpen=id;return}
   wantOpen="";openActivity();
@@ -1573,7 +1589,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1795792429";
+const BUILD="1795936609";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
