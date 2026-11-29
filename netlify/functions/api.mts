@@ -1,6 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
-import webpush from "web-push";
+import type { PushSubscription } from "web-push";
 import { KEEP, addEntry, describe, listChanges, type Entry } from "../lib/activity.mts";
 import { titleFromSlug } from "../lib/due.mts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
@@ -11,6 +11,10 @@ const store = () => getStore({ name: "countdowns", consistency: "strong" });
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
+// Loaded only when a notification is being sent, so ordinary requests start faster.
+const webpush = async () => (await import("web-push")).default;
+// Passcodes this running copy of the function has already checked, so the slow check is not repeated every few seconds.
+const checked = new Set<string>();
 const hash = (pass: string, salt: string) => scryptSync(pass, salt, 32).toString("hex");
 const str = (v: unknown, max: number) => String(v ?? "").slice(0, max);
 const int = (v: unknown, lo: number, hi: number, dflt: number) => {
@@ -78,9 +82,14 @@ export default async (req: Request, context: Context) => {
 
   // Everything below needs the shared passcode.
   if (!cfg) return json({ error: "unclaimed" }, 401);
-  const given = Buffer.from(hash(req.headers.get("x-pass") || "", cfg.salt), "hex");
-  const want = Buffer.from(cfg.hash, "hex");
-  if (given.length !== want.length || !timingSafeEqual(given, want)) return json({ error: "auth" }, 401);
+  const tag = createHash("sha256").update((req.headers.get("x-pass") || "") + "\n" + cfg.salt + "\n" + cfg.hash).digest("hex");
+  if (!checked.has(tag)) {
+    const given = Buffer.from(hash(req.headers.get("x-pass") || "", cfg.salt), "hex");
+    const want = Buffer.from(cfg.hash, "hex");
+    if (given.length !== want.length || !timingSafeEqual(given, want)) return json({ error: "auth" }, 401);
+    if (checked.size > 20) checked.clear();
+    checked.add(tag);
+  }
 
   // The administrator is one phone holding a secret key; only it may change the shared passcode.
   const sha = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -193,7 +202,7 @@ export default async (req: Request, context: Context) => {
   // Activity: a short running list of who added or changed what, shown on the Activity screen.
   // Each name belongs to one phone: a profile stores the hash of that phone's key ("k"), and a phone is only
   // believed about who it is when the name it gives is its own (or not yet claimed by any phone).
-  type Pf = { name: string; photo: string; k?: string };
+  type Pf = { name: string; photo: string; k?: string; pv?: string };
   const meRaw = req.headers.get("x-me") || "";
   const meId = /^[A-Za-z0-9_-]{1,40}$/.test(meRaw) ? meRaw : "";
   let whoKnown: string | undefined;
@@ -215,7 +224,14 @@ export default async (req: Request, context: Context) => {
       console.error("activity", e);
     }
   };
-  if (head === "rev" && req.method === "GET") return json({ rev: (await s.get("meta/rev")) || "0" });
+  // note (at most once a day, without holding up the reply) that this phone is still in use, so its private events are never treated as lost
+  const markSeen = async () => {
+    if (keyHash && !(Number(await s.get("seen/" + keyHash)) > Date.now() - 864e5)) await s.set("seen/" + keyHash, String(Date.now()));
+  };
+  if (head === "rev" && req.method === "GET") {
+    context.waitUntil(markSeen().catch(() => {}));
+    return json({ rev: (await s.get("meta/rev")) || "0" });
+  }
 
   if (head === "profiles" && req.method === "POST" && parts[2] === "claim") {
     // "This is me": succeeds only if no other phone already holds the name.
@@ -231,6 +247,11 @@ export default async (req: Request, context: Context) => {
     return json({ ok: true });
   }
 
+  if (head === "profiles" && req.method === "GET" && id && /^[A-Za-z0-9_-]{1,40}$/.test(id)) {
+    const p = (await s.get("pf/" + id, { type: "json" })) as Pf | null;
+    return p ? json({ photo: p.photo || "" }) : json({ error: "not found" }, 404);
+  }
+
   if (head === "profiles" && req.method === "PUT") {
     if (!id || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return json({ error: "bad id" }, 400);
     const cur = (await s.get("pf/" + id, { type: "json" })) as Pf | null;
@@ -242,7 +263,7 @@ export default async (req: Request, context: Context) => {
     if (photo && (!photo.startsWith("data:image/jpeg;base64,") || photo.length > 80000)) return json({ error: "photo" }, 400);
     // "mine" is sent when a phone saves its own profile; a name jotted down for someone else stays unclaimed.
     const k = cur?.k || (b.mine && keyHash ? keyHash : "");
-    await s.setJSON("pf/" + id, { name, photo, ...(k ? { k } : {}) });
+    await s.setJSON("pf/" + id, { name, photo, pv: photo ? sha(photo).slice(0, 12) : "", ...(k ? { k } : {}) });
     await bump();
     return json({ ok: true });
   }
@@ -321,7 +342,7 @@ export default async (req: Request, context: Context) => {
   const vapid = async () => {
     let v = (await s.get("vapid", { type: "json" })) as { publicKey: string; privateKey: string } | null;
     if (!v) {
-      await s.setJSON("vapid", webpush.generateVAPIDKeys(), { onlyIfNew: true });
+      await s.setJSON("vapid", (await webpush()).generateVAPIDKeys(), { onlyIfNew: true });
       v = (await s.get("vapid", { type: "json" })) as { publicKey: string; privateKey: string };
     }
     return v;
@@ -353,10 +374,10 @@ export default async (req: Request, context: Context) => {
     const { blobs } = await s.list({ prefix: "push/" });
     await Promise.allSettled(
       blobs.filter((b) => b.key !== "push/" + keyHash).map(async (b) => {
-        const sub = (await s.get(b.key, { type: "json" })) as webpush.PushSubscription | null;
+        const sub = (await s.get(b.key, { type: "json" })) as PushSubscription | null;
         if (!sub) return;
         try {
-          await webpush.sendNotification(sub, payload, {
+          await (await webpush()).sendNotification(sub, payload, {
             TTL: 86400,
             vapidDetails: { subject: new URL(req.url).origin, publicKey: keys.publicKey, privateKey: keys.privateKey },
           });
@@ -390,49 +411,43 @@ export default async (req: Request, context: Context) => {
   if (head !== "events") return json({ error: "not found" }, 404);
 
   if (!id && req.method === "GET") {
-    // note (at most once a day) that this phone is still in use, so its private events are never treated as lost
-    if (keyHash && !(Number(await s.get("seen/" + keyHash)) > Date.now() - 864e5)) await s.set("seen/" + keyHash, String(Date.now()));
-    const { blobs } = await s.list({ prefix: "ev/" });
-    const events = (
-      await Promise.all(
-        blobs.map(async (b) => {
-          const data = (await s.get(b.key, { type: "json" })) as Record<string, unknown> | null;
-          if (!data) return null;
-          const { owner, ...rest } = data;
-          if (owner && owner !== keyHash) return null;
-          return { ...rest, id: b.key.slice(3) };
-        }),
-      )
-    ).filter(Boolean);
-    const pf = await s.list({ prefix: "pf/" });
+    context.waitUntil(markSeen().catch(() => {}));
+    // everything is asked for at once rather than one thing after another
+    const all = async (prefix: string) =>
+      Promise.all((await s.list({ prefix })).blobs.map(async (b) => ({ key: b.key, data: (await s.get(b.key, { type: "json" })) as Record<string, unknown> | null })));
+    const [evs, pfs, aos, act, revNow] = await Promise.all([all("ev/"), all("pf/"), all("ao/"), s.get("act", { type: "json" }), s.get("meta/rev")]);
+    const events = evs
+      .map(({ key, data }) => {
+        if (!data) return null;
+        const { owner, ...rest } = data;
+        if (owner && owner !== keyHash) return null;
+        return { ...rest, id: key.slice(3) };
+      })
+      .filter(Boolean);
     const profiles = (
       await Promise.all(
-        pf.blobs.map(async (b) => {
-          const data = (await s.get(b.key, { type: "json" })) as Pf | null;
+        pfs.map(async ({ key, data: raw }) => {
+          const data = raw as Pf | null;
           if (!data) return null;
           let k = data.k || "";
           // a phone already using a name from before names were tied to phones keeps it
-          if (!k && keyHash && meId && b.key === "pf/" + meId) {
+          if (!k && keyHash && meId && key === "pf/" + meId) {
             k = keyHash;
-            await s.setJSON(b.key, { ...data, k });
+            await s.setJSON(key, { ...data, k });
             await bump();
           }
-          return { name: data.name, photo: data.photo, id: b.key.slice(3), taken: !!k, mine: !!k && k === keyHash };
+          // photos are large and rarely change: only a short fingerprint is sent, and a phone asks for a photo it lacks
+          const pv = data.photo ? data.pv || sha(data.photo).slice(0, 12) : "";
+          return { name: data.name, pv, id: key.slice(3), taken: !!k, mine: !!k && k === keyHash };
         }),
       )
     ).filter(Boolean);
-    const ao = await s.list({ prefix: "ao/" });
     const auto: Record<string, unknown> = {};
-    await Promise.all(
-      ao.blobs.map(async (b) => {
-        const data = await s.get(b.key, { type: "json" });
-        if (data) auto[b.key.slice(3)] = data;
-      }),
-    );
-    const activity = (((await s.get("act", { type: "json" })) as Entry[] | null) || [])
+    for (const { key, data } of aos) if (data) auto[key.slice(3)] = data;
+    const activity = ((act as Entry[] | null) || [])
       .filter((a) => (!a.owner || a.owner === keyHash) && Date.now() - a.t < KEEP)
       .map(({ k, owner, ...rest }) => ({ ...rest, mine: !!keyHash && k === keyHash }));
-    return json({ rev: (await s.get("meta/rev")) || "0", events, profiles, auto, activity, hasAdmin: !!cfg.adminHash, admin: isAdmin });
+    return json({ rev: revNow || "0", events, profiles, auto, activity, hasAdmin: !!cfg.adminHash, admin: isAdmin });
   }
 
   if (!id || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return json({ error: "bad id" }, 400);

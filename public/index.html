@@ -826,6 +826,8 @@ function posterHTML(ev,titled){
 
 let profiles={},me="";
 try{profiles=JSON.parse(localStorage.getItem("oc.pf")||"{}")||{};me=localStorage.getItem("oc.me")||""}catch(e){}
+/* a name that belongs to another phone is never kept here */
+if(me&&profiles[me]&&profiles[me].taken&&!profiles[me].mine){me="";try{localStorage.removeItem("oc.me")}catch(e){}}
 const okPhoto=p=>typeof p==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p)?p:"";
 function avatar(id,size){
   const p=profiles[id];if(!p)return"";
@@ -909,7 +911,8 @@ async function saveAuto(ev,patch){
 let holAsked=false;
 async function loadHol(){
   if(holAsked||!pass)return;holAsked=true;
-  try{const d=await api("GET","holidays");if(d.events&&d.events.length){hol=d.events;try{localStorage.setItem("oc.hol",JSON.stringify(hol))}catch(e){}lastJSON="";render()}}catch(e){holAsked=false}
+  try{if(hol.length&&Date.now()-(+localStorage.getItem("oc.holAt")||0)<864e5)return}catch(e){}
+  try{const d=await api("GET","holidays");if(d.events&&d.events.length){const same=JSON.stringify(d.events)===JSON.stringify(hol);hol=d.events;try{localStorage.setItem("oc.hol",JSON.stringify(hol));localStorage.setItem("oc.holAt",String(Date.now()))}catch(e){}if(!same){lastJSON="";render()}}}catch(e){holAsked=false}
 }
 let view={sort:"soon",show:"all"};
 try{const v=JSON.parse(localStorage.getItem("oc.view")||"{}");if(["soon","far","az","za","new","upd"].includes(v.sort))view.sort=v.sort;if(["all","shared","mine","auto"].includes(v.show))view.show=v.show}catch(e){}
@@ -1378,7 +1381,8 @@ $("f-delete").addEventListener("click",async()=>{
 /* ---------- storage: a shared store behind one passcode ---------- */
 let pass="",adminKey="",isAdmin=false,hasAdmin=true;try{pass=localStorage.getItem("oc.pass")||"";adminKey=localStorage.getItem("oc.admin")||""}catch(e){}
 let deviceKey="";try{deviceKey=localStorage.getItem("oc.key")||"";if(!deviceKey){deviceKey=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");localStorage.setItem("oc.key",deviceKey)}}catch(e){}
-function setRole(d){isAdmin=!!d.admin;hasAdmin=!!d.hasAdmin;renderManage()}
+try{const r0=JSON.parse(localStorage.getItem("oc.role")||"null");if(r0){isAdmin=!!r0.admin;hasAdmin=!!r0.hasAdmin}}catch(e){}
+function setRole(d){isAdmin=!!d.admin;hasAdmin=!!d.hasAdmin;try{localStorage.setItem("oc.role",JSON.stringify({admin:isAdmin,hasAdmin}))}catch(e){}renderManage()}
 let lastJSON="",syncing=false,gateClaimed=true;
 async function api(method,path,body){
   let r;
@@ -1393,17 +1397,31 @@ async function api(method,path,body){
 function setEvents(list,pf,ao){
   if(ao&&typeof ao==="object"){autoOv=ao;try{localStorage.setItem("oc.auto",JSON.stringify(ao))}catch(e){}}
   loaded=true;
-  if(pf){const m={};pf.forEach(p=>{if(p&&p.id)m[p.id]={name:String(p.name||"").slice(0,24),photo:okPhoto(p.photo),taken:!!p.taken,mine:!!p.mine}});profiles=m;try{localStorage.setItem("oc.pf",JSON.stringify(m))}catch(e){}
+  if(pf){const m={},need=[];pf.forEach(p=>{if(!p||!p.id)return;const old=profiles[p.id],pv=String(p.pv||"");let photo="";
+      if("photo" in p)photo=okPhoto(p.photo);else if(pv){if(old&&old.pv===pv&&old.photo)photo=old.photo;else{need.push(p.id);if(old&&old.photo)photo=old.photo}}
+      m[p.id]={name:String(p.name||"").slice(0,24),photo,pv:photo&&!need.includes(p.id)?pv:(old&&old.pv)||"",taken:!!p.taken,mine:!!p.mine}});
+    profiles=m;try{localStorage.setItem("oc.pf",JSON.stringify(m))}catch(e){}
+    if(need.length)fetchPhotos(need,pf);
     /* each name belongs to one phone: forget a name another phone holds, and recognise our own */
     const was=me;
     if(me&&m[me]&&m[me].taken&&!m[me].mine)me="";
     if(!me){const own=Object.keys(m).find(id=>m[id].mine);if(own)me=own}
     if(me!==was){try{if(me)localStorage.setItem("oc.me",me);else localStorage.removeItem("oc.me")}catch(e){}lastJSON=""}}
-  const j=JSON.stringify([list,profiles,autoOv]);
+  list=list.slice().sort((a,b)=>String(a.id)<String(b.id)?-1:1);
+  const j=stateKey(list);
   if(j===lastJSON){if($("wall").querySelector(".empty"))render();return}
   lastJSON=j;events=list;writeCache();render();
 }
-let rev="",askedMe=false;
+/* what the screen depends on, without the bulky photos: used to skip redrawing when nothing has changed */
+function stateKey(list){return JSON.stringify([list,Object.keys(profiles).sort().map(id=>[id,profiles[id].name,profiles[id].pv||"",!!profiles[id].photo,profiles[id].taken,profiles[id].mine]),autoOv])}
+async function fetchPhotos(ids,pf){
+  let got=false;
+  for(const id of ids){try{const d=await api("GET","profiles/"+id),ph=okPhoto(d.photo),want=(pf.find(p=>p.id===id)||{}).pv||"";if(profiles[id]){profiles[id].photo=ph;profiles[id].pv=want;got=true}}catch(e){}}
+  if(got){try{localStorage.setItem("oc.pf",JSON.stringify(profiles))}catch(e){}lastJSON="";render()}
+}
+let rev="",lastFull=0,askedMe=false;
+try{rev=localStorage.getItem("oc.rev")||"";lastFull=+localStorage.getItem("oc.full")||0}catch(e){}
+function gotAll(d){rev=d.rev||"";lastFull=Date.now();try{localStorage.setItem("oc.rev",rev);localStorage.setItem("oc.full",String(lastFull))}catch(e){}}
 function maybeAskMe(){
   if(me||askedMe||openId||!$("gate").hidden||!$("manage").hidden||!$("editor").hidden)return;
   askedMe=true;openProfile();
@@ -1426,13 +1444,13 @@ async function send(method,path,body){
   if(outbox.length&&!(await flush())){queue({method,path,body});return}
   try{await api(method,path,body)}catch(e){if(e.code!=="offline")throw e;queue({method,path,body})}
 }
-window.addEventListener("online",()=>sync(true));
+window.addEventListener("online",()=>sync());
 async function sync(full){
   if(syncing||!pass)return;syncing=true;
   if(outbox.length&&!(await flush())){pendingNote();loaded=true;syncing=false;return}
   try{
-    if(!full&&rev){const r=await api("GET","rev");if(r.rev===rev){status("");syncing=false;return}}
-    const d=await api("GET","events");rev=d.rev||"";status("");setRole(d);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();
+    if(!full&&rev&&Date.now()-lastFull<12*36e5){const r=await api("GET","rev");if(r.rev===rev){status("");if(!loaded){loaded=true;render()}loadHol();syncing=false;return}}
+    const d=await api("GET","events");gotAll(d);status("");setRole(d);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();
   }
   catch(e){
     if(e.code==="auth"){pass="";showGate(true,"That passcode no longer works. Enter it again.")}
@@ -1532,7 +1550,7 @@ $("mv-form").addEventListener("submit",async e=>{
   $("mv-use").disabled=true;
   try{const d=await api("GET","move/"+code);
     if(!d.key||d.key.length<32)throw{code:"http"};
-    localStorage.setItem("oc.key",d.key);if(d.admin)localStorage.setItem("oc.admin",d.admin);if(d.me)localStorage.setItem("oc.me",d.me);
+    localStorage.setItem("oc.key",d.key);if(d.admin)localStorage.setItem("oc.admin",d.admin);if(d.me)localStorage.setItem("oc.me",d.me);localStorage.removeItem("oc.rev");
     location.reload();}
   catch(x){$("mv-use").disabled=false;err(x.code==="offline"?"No connection. Try again when you are online.":"That code is not right, or it has run out. Get a new one from your old copy.")}
 });
@@ -1581,7 +1599,7 @@ $("gate-form").addEventListener("submit",async e=>{
     if(!gateClaimed)await api("POST","claim",{pass:v});
     pass=v;const d=await api("GET","events");
     try{localStorage.setItem("oc.pass",pass)}catch(x){}
-    $("gate").hidden=true;$("g-pass").value="";lock();status("");rev=d.rev||"";setRole(d);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();maybeAskMe();
+    $("gate").hidden=true;$("g-pass").value="";lock();status("");gotAll(d);setRole(d);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();maybeAskMe();
   }catch(x){
     pass="";
     if(x.code==="claimed")showGate(true,"A passcode has already been created. Enter it to open.");
@@ -1591,7 +1609,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1795937044";
+const BUILD="1795970498";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1620,7 +1638,7 @@ $("reload").addEventListener("click",()=>{$("reload").textContent="Checking";che
 async function boot(){
   checkUpdate();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
   setInterval(()=>{if(!document.hidden)checkUpdate()},30000);
-  events=readCache();lastJSON=JSON.stringify([events,profiles,autoOv]);loaded=events.length>0;render();
+  events=readCache();lastJSON=stateKey(events);loaded=events.length>0;render();
   /* after an automatic update, come back to where the person was */
   try{
     const ro=sessionStorage.getItem("oc.reopen"),sy=+sessionStorage.getItem("oc.scroll")||0;sessionStorage.removeItem("oc.reopen");sessionStorage.removeItem("oc.scroll");
@@ -1629,13 +1647,13 @@ async function boot(){
   }catch(e){}
   actBadge();setTint("");
   try{const u=new URL(location.href),o=u.searchParams.get("open");if(o){wantOpen=o;history.replaceState(null,"","/")}}catch(e){}
-  if(pass)sync(true).then(()=>{if(wantOpen)goTapped(wantOpen,true);else checkTapped()});
+  if(pass)sync(!!wantOpen).then(()=>{if(wantOpen)goTapped(wantOpen,true);else checkTapped()});
   else{
     try{const st=await api("GET","status");showGate(!!st.claimed)}
     catch(e){showGate(true,"Could not connect. Check your internet and try again.")}
   }
   setInterval(()=>{if(!document.hidden)sync()},6000);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync(true)});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
   if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
