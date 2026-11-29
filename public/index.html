@@ -513,7 +513,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   <button type="button" class="merow" id="who-row" hidden><span class="av md">?</span><span class="rt"><b>Who is using this phone?</b><span>Choose your name so you both see who added what</span></span><span class="go">Choose</span></button>
   <div class="tools" id="tools" hidden>
     <label class="pick" for="sort"><span>Order</span><select id="sort"><option value="soon">Soonest</option><option value="far">Longest</option><option value="az">A to Z</option><option value="za">Z to A</option><option value="new">Recently Created</option><option value="upd">Recently Updated</option></select></label>
-    <label class="pick" for="show"><span>Show</span><select id="show"><option value="all">Everything</option><option value="shared">Shared with us both</option><option value="mine">Just mine</option><option value="auto">UK bank holidays and interesting dates</option></select></label>
+    <label class="pick" for="show"><span>Show</span><select id="show"><option value="all">Everything</option><option value="shared">Both of Us</option><option value="mine">Just Mine</option><option value="auto">UK Holidays and Interesting Dates</option></select></label>
   </div>
   <main class="wall" id="wall" aria-live="polite"></main>
 </div>
@@ -1609,7 +1609,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1795970498";
+const BUILD="1795975443";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
