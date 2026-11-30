@@ -150,7 +150,7 @@ form.autoedit [data-own]{display:none!important}
 .ft{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
 .ft b{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;font-family:var(--display);font-weight:800;font-size:1rem;box-shadow:0 0 0 1.5px var(--ink) inset}
 .ft b.gone{background:#000;color:#fff;box-shadow:none;font-size:1.15rem}
-.ft b.now{background:#fff;color:#000;box-shadow:0 0 0 2.5px #000 inset;transform:scale(1.14)}
+.ft b.now{background:#fff;color:#000;box-shadow:0 0 0 2.5px var(--ink) inset;transform:scale(1.14)}
 .tl{padding:26px 12px 0}
 .tl-track{position:relative;height:12px;border-radius:99px;box-shadow:0 0 0 1.5px var(--ink) inset}
 .tl-fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--ink);display:block}
@@ -1686,7 +1686,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796078547";
+const BUILD="1796078658";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
