@@ -985,6 +985,7 @@ function render(){
   const{act,past}=sorted(),wall=$("wall");
   autoEvs=autoList();
   $("tools").hidden=!loaded&&!act.length;
+  let topEv=null;
   if(!act.length&&view.show!=="auto"){
     wall.innerHTML=!loaded
       ?'<div class="empty"><b>Fetching your dates</b><p>Your countdowns will appear here in a moment.</p></div>'
@@ -995,10 +996,13 @@ function render(){
     else if(view.sort==="upd"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.updatedAt||b.ev.createdAt||0)-(a.ev.updatedAt||a.ev.createdAt||0));
     else if(view.sort==="new"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.createdAt||0)-(a.ev.createdAt||0));
     else if(view.sort==="az"||view.sort==="za"){list=list.slice().sort((a,b)=>String(a.ev.title).localeCompare(String(b.ev.title),undefined,{sensitivity:"base"}));if(view.sort==="za")list.reverse()}
+    topEv=list.length?list[0].ev:null;
     wall.classList.toggle("noanim",view.show==="auto");
     wall.innerHTML=list.length?list.map(a=>cardHTML(a.ev,a.ev.important?"lrow big":"lrow")).join("")
       :'<div class="empty"><b>Nothing to show here</b><p>'+(view.show==="mine"?"You have no private events. Choose Everything to see the shared ones.":"Every event is private. Choose Everything to see them.")+"</p></div>";
   }
+  /* the bar across the top of the home page takes the colour of whichever event is first in the list */
+  homeTint=topEv?colorOf(topEv).bg:"";if(!openId&&!$("app").hidden)setTint(homeTint);
   /* past events live on their own Memories page, opened from the menu */
   $("open-mem").hidden=!past.length;
   $("open-mem").innerHTML='<span class="av md">'+past.length+'</span><span class="rt"><b>Memories</b><span>'+(past.length===1?"1 past event":past.length+" past events")+'</span></span><span class="go">View</span>';
@@ -1092,10 +1096,11 @@ function openDetail(id){const ev=findEv(id);if(!ev)return;setTint(colorOf(ev).bg
   if(info(ev,new Date()).state==="today"){partied.add(id+lastDay);celebrate(ev);fanfare()}}
 function closeDetail(){claimNew=false;remOpen=null;openId=null;pv=null;$("detail").hidden=true;$("detail").innerHTML="";lock()}
 /* Screens sit in the normal page flow (no fixed overlays), so every button can be scrolled to. */
-let homeY=0,wasOpen=false,tintNow=null;
+let homeY=0,wasOpen=false,tintNow=null,homeTint="";
 /* The strip behind the phone's clock. iPhones only pick up a new colour from a freshly added tag, so the old one is replaced, not edited. */
 function setTint(c){
-  /* a darker shade of the event's colour (the clock is always white), or the app's navy on every other screen */
+  /* a darker shade of an event's colour (the clock is always white): the open event's, or on the home page the first
+     event in the list; the app's navy on menus and forms */
   const page=c?"color-mix(in srgb,"+c+" 72%,#000)":"";
   document.body.style.background=page;document.documentElement.style.background=page;$("sbar").style.background=page;
   if(c===tintNow)return;tintNow=c;
@@ -1108,7 +1113,7 @@ function lock(){
   $("app").hidden=open;$("detail").hidden=!openId||sheetOpen;
   // the event page is one solid colour edge to edge, including behind the phone's status bar
   const dev=openId&&!sheetOpen?findEv(openId):null;
-  setTint(dev?colorOf(dev).bg:"");
+  setTint(dev?colorOf(dev).bg:open?"":homeTint);
   window.scrollTo(0,open?0:homeY);wasOpen=open;
 }
 
@@ -1680,7 +1685,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796077643";
+const BUILD="1796078040";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1716,7 +1721,7 @@ async function boot(){
     if(sy)window.scrollTo(0,sy);
     if(ro&&findEv(ro)){openDetail(ro);homeY=sy}
   }catch(e){}
-  actBadge();setTint("");
+  actBadge();setTint(openId||$("app").hidden?"":homeTint);
   try{const u=new URL(location.href),o=u.searchParams.get("open");if(o){wantOpen=o;history.replaceState(null,"","/")}}catch(e){}
   if(pass)sync(!!wantOpen).then(()=>{if(wantOpen)goTapped(wantOpen,true);else checkTapped()});
   else{
