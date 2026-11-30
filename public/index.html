@@ -145,7 +145,8 @@ form.autoedit [data-own]{display:none!important}
 .pips{display:grid;grid-template-columns:repeat(10,1fr);gap:2.5px;margin-top:8px;width:100%;max-width:200px}
 .pips i{aspect-ratio:1;display:grid;place-items:center;border-radius:4.5px;font-style:normal;font-family:var(--display);font-weight:800;font-size:.5625rem;line-height:1;box-shadow:0 0 0 1.2px var(--ink) inset}
 .pips i.gone{background:#000;color:#fff;box-shadow:none;font-size:.625rem}
-.pips i.now{background:#fff;color:#000;box-shadow:0 0 0 1.6px #000 inset}
+/* today: a white box whose surround matches the other boxes on that card (white on dark cards, dark on light ones) */
+.pips i.now{background:#fff;color:#000;box-shadow:0 0 0 1.6px var(--ink) inset}
 .ft{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
 .ft b{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;font-family:var(--display);font-weight:800;font-size:1rem;box-shadow:0 0 0 1.5px var(--ink) inset}
 .ft b.gone{background:#000;color:#fff;box-shadow:none;font-size:1.15rem}
@@ -1685,7 +1686,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796078040";
+const BUILD="1796078547";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
