@@ -141,10 +141,11 @@ form.autoedit [data-own]{display:none!important}
 .big .unit{font-size:.8125rem}
 
 .tick{font-variant-numeric:tabular-nums;font-size:.8125rem;font-weight:600;opacity:.85}
-.pips{display:flex;gap:3px;margin-top:6px;width:100%;max-width:190px}
-.pips i{flex:1;height:9px;border-radius:3px;background:#fff;display:block}
-.pips i.on{background:#000}
-.pcap{font-size:.75rem;font-weight:600;opacity:.85;display:block}
+/* the last ten days on a list card: the same boxes as the event page, in miniature (ticked = done, white = today) */
+.pips{display:grid;grid-template-columns:repeat(10,1fr);gap:2.5px;margin-top:8px;width:100%;max-width:200px}
+.pips i{aspect-ratio:1;display:grid;place-items:center;border-radius:4.5px;font-style:normal;font-family:var(--display);font-weight:800;font-size:.5625rem;line-height:1;box-shadow:0 0 0 1.2px var(--ink) inset}
+.pips i.gone{background:#000;color:#fff;box-shadow:none;font-size:.625rem}
+.pips i.now{background:#fff;color:#000;box-shadow:0 0 0 1.6px #000 inset}
 .ft{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
 .ft b{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;font-family:var(--display);font-weight:800;font-size:1rem;box-shadow:0 0 0 1.5px var(--ink) inset}
 .ft b.gone{background:#000;color:#fff;box-shadow:none;font-size:1.15rem}
@@ -434,6 +435,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 
 /* ---------- narrow screens: phones with enlarged text or display zoom show fewer CSS pixels ---------- */
 @media (max-width:22.4em){
+  .pips{grid-template-columns:repeat(5,1fr);max-width:98px;gap:3px}
   .app{gap:18px}
   .head{flex-wrap:wrap}
   h1{font-size:1.7rem}
@@ -727,7 +729,7 @@ function tagText(I){
   if(I.state==="final")return I.days===1?"Tomorrow":I.days===7?"One week":"Final 10 Days";
   return"";
 }
-function pips(n){let h='<span class="pips" aria-hidden="true">';for(let i=10;i>=1;i--)h+='<i class="'+(i<=n?"on":"")+'"></i>';return h+'</span><span class="pcap">'+n+" of the last 10 days left</span>"}
+function pips(n){let h='<span class="pips" aria-hidden="true">';for(let i=10;i>=1;i--)h+='<i class="'+(i>n?"gone":i===n?"now":"")+'">'+(i>n?"✓":i)+"</i>";return h+"</span>"}
 const OKT=/^([01]\d|2[0-3]):[0-5]\d$/;
 /* the exact moment being counted to: the given time on the day, or midnight if no time was set */
 function targetTs(ev,t){const m=ev.mode!=="month"&&OKT.test(ev.time||"")?ev.time.split(":"):null;return m?new Date(t.getFullYear(),t.getMonth(),t.getDate(),+m[0],+m[1]).getTime():t.getTime()}
@@ -1678,7 +1680,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796055991";
+const BUILD="1796077643";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
