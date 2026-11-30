@@ -277,6 +277,9 @@ form.autoedit [data-own]{display:none!important}
 .sugg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--field);border-radius:16px;padding:12px 14px;font-weight:600}
 .sugg i{width:26px;height:26px;border-radius:50%;background:var(--c);flex:none;display:block}
 .sugg span{flex:1 1 150px;min-width:0}
+.artbox{display:flex;flex-direction:column;gap:10px;margin-top:6px;align-items:flex-start}
+.artbox label{font-weight:700}.artbox .tadd{width:100%}.artbox .tadd .mini{flex:none}
+.mini:disabled{opacity:.6}
 .mini{border-radius:999px;padding:11px 18px;font-weight:700;background:var(--fg);color:var(--bg);min-height:46px}
 .mini.ghost[aria-pressed="true"]{background:var(--fg);color:var(--bg);box-shadow:none}
 .mini.ghost{background:transparent;color:var(--fg);box-shadow:0 0 0 1.5px var(--line) inset}
@@ -622,7 +625,13 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
     <div class="fld"><span class="lab">Pick a colour</span><div class="swatches" id="f-colors"></div></div>
     <div class="fld"><label for="f-scene">Poster picture</label>
       <div class="ppv" id="f-ppv"></div>
-      <select class="inp" id="f-scene"><option value="auto">Suggest one from the name</option><option value="city">City skyline</option><option value="beach">Beach and palm</option><option value="mountains">Mountains</option><option value="ski">Ski slope</option><option value="sea">Ocean liner</option><option value="country">Countryside</option><option value="home">House on a hill</option><option value="xmas">Winter night</option><option value="party">Celebration</option><option value="cake">Birthday cake</option><option value="heart">Heart</option><option value="concert">Concert</option><option value="theatre">Theatre curtain</option><option value="football">Football</option><option value="dinner">Dinner table</option><option value="train">Train</option><option value="plane">Aeroplane</option><option value="car">Road trip</option><option value="camping">Camping</option><option value="halloween">Halloween</option><option value="fireworks">Fireworks</option><option value="retire">Deckchair at sunset</option><option value="grad">Graduation cap</option><option value="baby">Pram</option><option value="golf">Golf green</option><option value="run">Finish line</option><option value="garden">Flowers</option></select></div>
+      <select class="inp" id="f-scene"><option value="auto">Suggest one from the name</option><option value="city">City skyline</option><option value="beach">Beach and palm</option><option value="mountains">Mountains</option><option value="ski">Ski slope</option><option value="sea">Ocean liner</option><option value="country">Countryside</option><option value="home">House on a hill</option><option value="xmas">Winter night</option><option value="party">Celebration</option><option value="cake">Birthday cake</option><option value="heart">Heart</option><option value="concert">Concert</option><option value="theatre">Theatre curtain</option><option value="football">Football</option><option value="dinner">Dinner table</option><option value="train">Train</option><option value="plane">Aeroplane</option><option value="car">Road trip</option><option value="camping">Camping</option><option value="halloween">Halloween</option><option value="fireworks">Fireworks</option><option value="retire">Deckchair at sunset</option><option value="grad">Graduation cap</option><option value="baby">Pram</option><option value="golf">Golf green</option><option value="run">Finish line</option><option value="garden">Flowers</option></select>
+      <div class="artbox" id="f-art-wrap" data-own>
+        <label for="f-art-text">Or describe your own picture</label>
+        <div class="tadd"><input class="inp" id="f-art-text" maxlength="80" autocomplete="off" placeholder="e.g. tower block with a sun"><button type="button" class="mini" id="f-art-go">Draw it</button></div>
+        <p class="hint" id="f-art-note"></p>
+        <button type="button" class="mini ghost" id="f-art-clear" hidden>Remove my picture</button>
+      </div></div>
     <div class="fld" data-own><span class="lab">How are you getting there?</span><div class="tr" id="f-transport"></div></div>
     <div class="fld" data-own><span class="lab">Who can see this?</span>
       <div class="seg"><button type="button" id="f-vis-all" aria-pressed="true">Both of us</button><button type="button" id="f-vis-me" aria-pressed="false">Only me</button></div>
@@ -674,6 +683,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+let artNote="";
 let events=[],col=null,loaded=false,canWrite=true,openId=null,pv=null,editing=null,draft=null,lastDay="",partied=new Set();
 
 function readCache(){try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
@@ -812,15 +822,56 @@ Object.assign(ART,{
  garden:()=>rays(60,54)+sun(60,54,16)+'<path class="mi" d="M0 160v-44q40-16 80 0t40-4v48z"/><path class="dk" d="M29 152v-36h2.400v36zM59 152v-46h2.400v46zM89 152v-36h2.400v36zM44 152v-24h2.400v24zM74 152v-24h2.400v24z"/><circle class="ac" cx="30" cy="110" r="10"/><circle class="sn" cx="30" cy="110" r="4"/><circle class="cr" cx="60" cy="98" r="11"/><circle class="ac" cx="60" cy="98" r="4.500"/><circle class="ac" cx="90" cy="110" r="10"/><circle class="sn" cx="90" cy="110" r="4"/><circle class="sn" cx="45" cy="124" r="7.500"/><circle class="ac" cx="45" cy="124" r="3"/><circle class="cr" cx="75" cy="124" r="7.500"/><circle class="sn" cx="75" cy="124" r="3"/><path class="dk" d="M0 160v-14q60-9 120 0v14z"/>',
  fireworks:()=>'<rect class="dk" width="120" height="160"/>'+burst(38,46,26,"st-sn")+burst(86,34,20,"st-ac")+burst(74,84,24,"st-cr")+dots([[38,46],[86,34],[74,84]],"cr",2.500)+dots([[12,20],[108,70],[20,90],[56,18],[104,12]],"cr",1.200)+'<path class="mi" d="M0 160v-38h10v-8h8v8h8v-16h12v12h10v-22h6v-8h4v8h6v26h10v-10h14v10h8v-18h12v20h12v36z"/><path class="sn" d="M12 134h2v3h-2zm32-8h2v3h-2zm16-12h2v3h-2zm0 8h2v3h-2zm38 4h2v3h-2zm8 8h2v3h-2z"/>'
 });
+/* A picture drawn from the person's own words arrives as plain SVG shapes. It is never trusted: it is taken apart and
+   rebuilt here (the server does the same), keeping only simple shapes, a fixed list of attributes with strictly checked
+   values, and colours from the app's own palette. Nothing that could run code or load anything can survive. */
+const ART_CLASSES=["sk","ry","sn","fa","mi","dk","cr","ac"],ART_NUM=/^-?\d{1,4}(?:\.\d{1,3})?$/;
+const ART_CHECK={d:/^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]{1,2400}$/,points:/^[0-9\s,.-]{1,800}$/,
+  transform:/^(?:\s*(?:translate|rotate|scale)\(\s*-?\d{1,4}(?:\.\d{1,3})?(?:[\s,]+-?\d{1,4}(?:\.\d{1,3})?){0,2}\s*\)){1,3}\s*$/,
+  x:ART_NUM,y:ART_NUM,width:ART_NUM,height:ART_NUM,cx:ART_NUM,cy:ART_NUM,r:ART_NUM,rx:ART_NUM,ry:ART_NUM,opacity:/^(?:0|1|0?\.\d{1,2})$/};
+const ART_SHAPES={g:{allow:["transform","opacity"],need:[]},path:{allow:["class","d","opacity","transform"],need:["d"]},
+  rect:{allow:["class","x","y","width","height","rx","ry","opacity","transform"],need:["width","height"]},
+  circle:{allow:["class","cx","cy","r","opacity","transform"],need:["r"]},
+  ellipse:{allow:["class","cx","cy","rx","ry","opacity","transform"],need:["rx","ry"]},
+  polygon:{allow:["class","points","opacity","transform"],need:["points"]}};
+const artSeen=new Map();
+function safeArt(raw){
+  if(!raw||typeof raw!=="string")return"";
+  if(artSeen.has(raw))return artSeen.get(raw);
+  const src=raw.slice(0,40000),tagRe=/<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z_:][-a-zA-Z0-9_:.]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)\s*>/g,open=[];
+  let out="",shapes=0,m;
+  while((m=tagRe.exec(src))){
+    const closing=!!m[1],tag=m[2].toLowerCase(),spec=ART_SHAPES.hasOwnProperty(tag)?ART_SHAPES[tag]:null;
+    if(!spec)continue;
+    if(closing){if(tag==="g"&&open.length&&open.pop())out+="</g>";continue}
+    const got={},attrRe=/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;let a;
+    while((a=attrRe.exec(m[3]))){
+      const name=a[1].toLowerCase(),value=(a[2]!=null?a[2]:a[3]||"").replace(/\s+/g," ").trim();
+      if(got.hasOwnProperty(name)||!spec.allow.includes(name))continue;
+      if(name==="class"?ART_CLASSES.includes(value):ART_CHECK[name].test(value))got[name]=value;
+    }
+    const attrs=Object.keys(got).map(k=>" "+k+'="'+got[k]+'"').join("");
+    if(tag==="g"){if(m[4])continue;const keep=open.length<4&&out.length+attrs.length+8<9000;open.push(keep);if(keep)out+="<g"+attrs+">";continue}
+    if(spec.need.some(n=>!got.hasOwnProperty(n)))continue;
+    const piece="<"+tag+(got.class?"":' class="mi"')+attrs+"/>";
+    if(shapes>=140||out.length+piece.length+open.length*4>9000)break;
+    out+=piece;shapes++;
+  }
+  while(open.length)if(open.pop())out+="</g>";
+  const res=shapes?out:"";
+  if(artSeen.size>60)artSeen.clear();
+  artSeen.set(raw,res);return res;
+}
 function posterHTML(ev,titled){
+  const pic=safeArt(ev.art)||ART[sceneOf(ev)]();
   let h='<span class="pz" aria-hidden="true"><svg viewBox="0 0 120 160"><rect class="sk" width="120" height="160"/>';
   if(titled){
     /* the name sits in a cream band across the top (two lines when long); the picture starts below it */
     const t=String(ev.title||"").toUpperCase().replace(/\s+/g," ").trim().slice(0,30),ws=t.split(" ");let lines=[t];
     if(t.length>11&&ws.length>1){let best=1,gap=1e9;for(let i=1;i<ws.length;i++){const g=Math.abs(ws.slice(0,i).join(" ").length-ws.slice(i).join(" ").length);if(g<gap){gap=g;best=i}}lines=[ws.slice(0,best).join(" "),ws.slice(best).join(" ")]}
     const two=lines.length>1,fs=two?11:13,B=two?38:28,line=(x,y)=>'<text class="pt" x="60" y="'+y+'" text-anchor="middle" font-size="'+fs+'"'+(x.length*fs*.66>100?' textLength="100" lengthAdjust="spacingAndGlyphs"':' letter-spacing="1"')+">"+esc(x)+"</text>";
-    h+='<g transform="translate(0,'+B+')">'+ART[sceneOf(ev)]()+'</g><rect class="cr" width="120" height="'+B+'"/>'+(two?line(lines[0],16)+line(lines[1],31):line(t,19));
-  }else h+=ART[sceneOf(ev)]();
+    h+='<g transform="translate(0,'+B+')">'+pic+'</g><rect class="cr" width="120" height="'+B+'"/>'+(two?line(lines[0],16)+line(lines[1],31):line(t,19));
+  }else h+=pic;
   return h+"</svg>"+(ev.icon&&!titled?"<em>"+esc(ev.icon)+"</em>":"")+(TR_ICON[ev.transport]&&(titled||TR_ICON[ev.transport]!==ev.icon)?'<em class="tp">'+TR_ICON[ev.transport]+"</em>":"")+"</span>";
 }
 
@@ -1010,7 +1061,7 @@ function renderDetail(ev){
           +'<div class="tl-day">Day '+(Math.round((sod(now).getTime()-t0)/DAY)+1).toLocaleString()+" of "+(Math.round(span/DAY)+1).toLocaleString()+"</div>"
           +'<div class="tl-ends"><span>'+(t0!==addT?"Last time ":"Added ")+fmt(t0)+"</span><span>"+fmt(tEnd)+(ev.icon?'<em class="stk sm">'+esc(ev.icon)+"</em>":"")+"</span></div></div>"
           +'<div class="tl-pct"><b>'+(pc<10?(Math.round(pc*10)/10):Math.round(pc))+"%</b> of the way there</div>"
-          +(marks?'<div class="small">Numbered marks are the special days.</div>':"")+"</div>";
+          +"</div>";
       }
     }
     const ahead=[500,300,200,100,75,50,25,10].map(m=>({m,nd:new Date(real.t.getFullYear(),real.t.getMonth(),real.t.getDate()-m)})).filter(o=>o.m<=I.days||(t0&&o.nd.getTime()>=t0));
@@ -1227,10 +1278,12 @@ function syncForm(){
   if(showSg){$("f-sugg-dot").style.setProperty("--c",COLORS.find(x=>x.id===sg).bg);$("f-sugg-text").textContent="Suggested colour for this name: "+sg.charAt(0).toUpperCase()+sg.slice(1)+". Or pick any colour below."}
   const c=colorOf(draft),p=$("f-preview");p.style.setProperty("--c",c.bg);p.style.setProperty("--ink",c.ink);
   $("f-ppv").style.setProperty("--c",c.bg);$("f-ppv").style.setProperty("--ink",c.ink);
-  const pEv={title:$("f-title").value,icon:draft.icon,transport:draft.transport,scene:$("f-scene").value},autoPick=$("f-scene").value==="auto";
+  const pEv={title:$("f-title").value,icon:draft.icon,transport:draft.transport,scene:$("f-scene").value,art:draft.art},autoPick=$("f-scene").value==="auto",own=!!draft.art;
+  $("f-scene").hidden=own;$("f-art-clear").hidden=!own;
+  $("f-art-note").textContent=artNote||(own?"Tap Draw it again for a different version.":"Type a few words and the app draws a poster for you. It takes about 15 seconds.");
   $("f-pz").innerHTML=posterHTML(pEv,false);
   const sName=(($("f-scene").querySelector('option[value="'+sceneOf(pEv)+'"]')||{}).textContent)||"";
-  $("f-ppv").innerHTML=posterHTML({title:pEv.title,icon:"",scene:pEv.scene},false)+"<span><b>"+esc(sName)+"</b><small>"+(autoPick?($("f-title").value.trim()?"Suggested from the words in the name. It changes as you type; pick another below if you prefer.":"Type a name and a poster is suggested here."):"Your choice. Pick Suggest one from the name to go back to suggestions.")+"</small></span>";p.lastElementChild.textContent=$("f-title").value.trim()||"Your countdown";
+  $("f-ppv").innerHTML=posterHTML({title:pEv.title,icon:"",scene:pEv.scene,art:pEv.art},false)+"<span><b>"+esc(own?"Your own picture":sName)+"</b><small>"+(own?"Drawn from your words"+(draft.artText?": “"+esc(draft.artText)+"”.":"."):autoPick?($("f-title").value.trim()?"Suggested from the words in the name. It changes as you type; pick another below if you prefer.":"Type a name and a poster is suggested here."):"Your choice. Pick Suggest one from the name to go back to suggestions.")+"</small></span>";p.lastElementChild.textContent=$("f-title").value.trim()||"Your countdown";
 }
 function openEditor(ev,from){
   if(!canWrite)return;
@@ -1244,7 +1297,8 @@ function openEditor(ev,from){
   $("f-by").innerHTML='<option value="">Nobody recorded</option>'+Object.keys(profiles).map(id=>'<option value="'+esc(id)+'">'+esc(profiles[id].name)+(id===me?" (you)":"")+"</option>").join("");
   $("f-by").value=ev&&profiles[ev.by]?ev.by:"";
   if(ev&&ev.createdAt){const c=new Date(ev.createdAt);$("f-added").value=c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate())}else $("f-added").value="";
-  draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev)}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id};
+  draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:ev.auto?"":safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};
+  $("f-art-text").value=draft.artText;artNote="";$("f-art-go").disabled=false;$("f-art-go").textContent=draft.art?"Draw it again":"Draw it";
   $("form-title").textContent=ev?(ev.auto?"Change how it looks":"Edit date"):"New date";$("form").classList.toggle("autoedit",!!(ev&&ev.auto));
   $("f-title").value=ev?ev.title:"";
   $("f-date").value=ev&&ev.mode!=="month"?ev.y+"-"+pad(ev.m)+"-"+pad(ev.d):"";
@@ -1331,6 +1385,21 @@ $("f-title").addEventListener("input",e=>{
   syncForm();
 });
 $("f-sugg-yes").addEventListener("click",()=>{draft.color=draft.sugg;syncForm()});
+/* draw a poster from the person's own words */
+const ART_MSG={short:"Type a few words first, like “sailing boat at sunset”.",limit:"That is the limit of 40 drawings for today. Try again tomorrow.",off:"Drawing is not switched on for this site yet.",busy:"The drawing service is busy. Try again in a minute.",slow:"That took too long. Try again, or use simpler words.",refused:"That one could not be drawn. Try describing it differently.",empty:"That one could not be drawn. Try describing it differently."};
+$("f-art-go").addEventListener("click",async()=>{
+  const words=$("f-art-text").value.replace(/\s+/g," ").trim(),btn=$("f-art-go");
+  if(words.length<3){artNote=ART_MSG.short;syncForm();$("f-art-text").focus();return}
+  btn.disabled=true;btn.textContent="Drawing...";artNote="Drawing your picture. This takes about 15 seconds...";syncForm();
+  try{
+    const d=await api("POST","draw",{text:words,title:$("f-title").value.trim()}),art=safeArt(d.art);
+    if(art){draft.art=art;draft.artText=words;artNote=""}
+    else artNote=ART_MSG[d.error]||"That did not work. Try again.";
+  }catch(e){artNote=e.code==="offline"?"Drawing needs a connection. Try again when you are online.":e.code==="busy"?ART_MSG.busy:"That did not work. Check your connection and try again."}
+  btn.disabled=false;btn.textContent=draft&&draft.art?"Draw it again":"Draw it";if(draft)syncForm();
+});
+$("f-art-text").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("f-art-go").click()}});
+$("f-art-clear").addEventListener("click",()=>{draft.art="";draft.artText="";artNote="";$("f-art-text").value="";$("f-art-go").textContent="Draw it";syncForm()});
 $("f-sugg-no").addEventListener("click",()=>{draft.noSugg=draft.sugg;syncForm()});$("f-scene").addEventListener("change",syncForm);
 function fail(msg){$("f-err").textContent=msg;$("f-err").hidden=false}
 $("form").addEventListener("submit",async e=>{
@@ -1357,7 +1426,7 @@ $("form").addEventListener("submit",async e=>{
     setMe(pid);send("PUT","profiles/"+pid,{name:nm,photo:"",mine:true}).catch(()=>{});
     }
   }
-  const body={title,mode:draft.mode,y,m,d,icon:draft.icon,color:draft.color,repeat:$("f-repeat").checked,important:$("f-important").checked,transport:draft.transport||"",flags:(draft.flags||[]).slice(0,3),priv:!!draft.priv,time:draft.mode==="day"&&OKT.test($("f-time").value)?$("f-time").value:"",scene:$("f-scene").value==="auto"?"":$("f-scene").value,note:$("f-note").value.trim(),createdAt:old&&old.createdAt||Date.now(),by:old?$("f-by").value:me,todo:old&&old.todo||[]};if(old&&old.example)body.example=true;
+  const body={title,mode:draft.mode,y,m,d,icon:draft.icon,color:draft.color,repeat:$("f-repeat").checked,important:$("f-important").checked,transport:draft.transport||"",flags:(draft.flags||[]).slice(0,3),priv:!!draft.priv,time:draft.mode==="day"&&OKT.test($("f-time").value)?$("f-time").value:"",scene:$("f-scene").value==="auto"?"":$("f-scene").value,art:draft.art||"",artText:draft.art?(draft.artText||""):"",note:$("f-note").value.trim(),createdAt:old&&old.createdAt||Date.now(),by:old?$("f-by").value:me,todo:old&&old.todo||[]};if(old&&old.example)body.example=true;
   if(old&&old.createdAt&&/^\d{4}-\d{2}-\d{2}$/.test($("f-added").value)){
     const c=new Date(old.createdAt),v=$("f-added").value.split("-").map(Number);
     if(c.getFullYear()!==v[0]||c.getMonth()+1!==v[1]||c.getDate()!==v[2])body.createdAt=new Date(v[0],v[1]-1,v[2],12).getTime();
@@ -1391,7 +1460,7 @@ async function api(method,path,body){
   if(r.status===401)throw{code:"auth"};
   if(r.status===409)throw{code:"claimed"};
   if(r.status===429)throw{code:"busy"};
-  if(!r.ok)throw{code:"http"};
+  if(!r.ok)throw{code:"http",status:r.status};
   return r.json();
 }
 function setEvents(list,pf,ao){
@@ -1609,7 +1678,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1795975443";
+const BUILD="1796055881";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}

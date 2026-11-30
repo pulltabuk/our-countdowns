@@ -33,7 +33,7 @@ export function describe(prev: Doc, next: Doc): string[] {
   if (differ(prev, next, ["note"])) out.push("updated the note");
   out.push(...listChanges(prev, next));
   if (differ(prev, next, ["priv"])) out.push(next?.priv ? "made it private" : "shared it");
-  if (differ(prev, next, ["icon", "color", "scene", "transport", "flags", "important", "repeat"])) out.push("changed how it looks");
+  if (differ(prev, next, ["icon", "color", "scene", "art", "transport", "flags", "important", "repeat"])) out.push("changed how it looks");
   return out;
 }
 

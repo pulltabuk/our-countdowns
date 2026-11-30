@@ -2,6 +2,8 @@ import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
 import type { PushSubscription } from "web-push";
 import { KEEP, addEntry, describe, listChanges, type Entry } from "../lib/activity.mts";
+import { sanitizeArt } from "../lib/art.mts";
+import { drawArt } from "../lib/draw.mts";
 import { titleFromSlug } from "../lib/due.mts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
@@ -34,6 +36,9 @@ function clean(b: Record<string, unknown>) {
     icon: str(b.icon, 16),
     color: str(b.color, 16),
     scene: str(b.scene, 16),
+    // a picture drawn from the person's own words: rebuilt through the safety filter every time it is saved
+    art: sanitizeArt(b.art),
+    artText: str(b.artText, 80).trim(),
     transport: str(b.transport, 12),
     flags: (Array.isArray(b.flags) ? b.flags : []).map((f: unknown) => String(f)).filter((f: string) => /^[A-Z]{2}(-[A-Z]{3})?$/.test(f)).slice(0, 3),
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(b.time ?? "")) ? String(b.time) : "",
@@ -58,6 +63,7 @@ function clean(b: Record<string, unknown>) {
     createdAt: int(b.createdAt, 0, 9e15, Date.now()),
   };
   if (!out.y) return null;
+  if (!out.art) out.artText = "";
   if (b.example) out.example = true;
   return out;
 }
@@ -185,6 +191,19 @@ export default async (req: Request, context: Context) => {
     }
     if (recovered) await s.set("meta/rev", String(Date.now()));
     return json({ recovered });
+  }
+
+  // Draw a poster picture from a few words. Each drawing uses a little of the site's AI allowance, so there is a daily cap.
+  if (head === "draw" && req.method === "POST") {
+    const b = (await req.json().catch(() => ({}))) as { text?: unknown; title?: unknown };
+    const words = str(b.text, 80).replace(/\s+/g, " ").trim();
+    if (words.length < 3) return json({ error: "short" });
+    const dayKey = "draw/" + new Date().toISOString().slice(0, 10);
+    const used = Number(await s.get(dayKey)) || 0;
+    if (used >= 40) return json({ error: "limit" });
+    await s.set(dayKey, String(used + 1));
+    const drawn = await drawArt(words, str(b.title, 60).trim());
+    return drawn.ok ? json({ art: drawn.art, words }) : json({ error: drawn.why });
   }
 
   if (head === "passcode" && req.method === "POST") {
