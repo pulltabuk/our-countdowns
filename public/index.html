@@ -572,7 +572,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
     <p class="hint" id="ver"></p>
     <div class="pass" id="pass-box" hidden></div>
     <div class="acts"><button class="btn ghost" type="button" id="notif">Turn on notifications</button></div>
-    <p class="hint" id="notif-note">Get a notification on this phone when your partner adds or changes a shared event.</p>
+    <p class="hint" id="notif-note">Get a notification on this phone, and a red number on the app's icon, when your partner adds or changes a shared event.</p>
     <p class="hint" id="admin-note"></p>
     <div class="acts"><button class="btn ghost" type="button" id="admin-claim" hidden>Make this phone the administrator</button><button class="btn ghost" type="button" id="chg-open" hidden>Change the passcode</button></div>
     <form id="chg-form" class="fld" hidden novalidate>
@@ -1195,7 +1195,9 @@ const WEEK=7*864e5,recent=()=>activity.filter(a=>Date.now()-a.t<WEEK&&!actGone.i
 /* removing an entry only tidies this phone's list; the other phone keeps its own */
 function hideAct(key){if(!key||actGone.includes(key))return;actGone.push(key);try{localStorage.setItem("oc.actgone",JSON.stringify(actGone))}catch(e){}drawActivity();actBadge()}
 function actBadge(){const n=recent().filter(a=>!a.mine&&a.t>seenAt).length,b=$("act-n");b.hidden=!n;b.textContent=n>9?"9+":String(n);
-  try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n).catch(()=>{});else navigator.clearAppBadge().catch(()=>{})}}catch(e){}}
+  /* the same number goes on the app's home-screen icon, and the tally the notifications add to is brought into line */
+  try{if(navigator.setAppBadge){if(n)navigator.setAppBadge(n).catch(()=>{});else navigator.clearAppBadge().catch(()=>{})}}catch(e){}
+  try{if(window.caches)caches.open("oc-shell-v1").then(c=>c.put("/__badge",new Response(String(n)))).catch(()=>{})}catch(e){}}
 function setActivity(list){
   if(!Array.isArray(list))return;
   activity=list.filter(a=>a&&a.t&&Array.isArray(a.what)).slice(0,200);try{localStorage.setItem("oc.act",JSON.stringify(activity))}catch(e){}
@@ -1580,7 +1582,7 @@ $("notif").addEventListener("click",async()=>{
       else{
         const key=(await api("GET","push")).key,reg=await navigator.serviceWorker.ready;
         const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-        await api("POST","push",{sub:sub.toJSON()});note("Notifications are on. This phone will be told when your partner adds or changes a shared event.");
+        await api("POST","push",{sub:sub.toJSON()});note("Notifications are on. This phone will be told when your partner adds or changes a shared event, and the app's icon shows a red number until you have looked at Activity.");
       }
     }
   }catch(e){note("That did not work. Check your connection and try again.")}
@@ -1686,7 +1688,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796078658";
+const BUILD="1796158182";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}

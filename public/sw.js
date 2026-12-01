@@ -11,7 +11,7 @@ self.addEventListener("fetch", (e) => {
   const own = u.origin === self.location.origin;
   const font = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   if (!own && !font) return;
-  if (own && (u.pathname.startsWith("/api") || u.pathname === "/version.json" || u.pathname === "/sw.js" || u.pathname === "/__tapped" || u.searchParams.has("fresh"))) return;
+  if (own && (u.pathname.startsWith("/api") || u.pathname === "/version.json" || u.pathname === "/sw.js" || u.pathname === "/__tapped" || u.pathname === "/__badge" || u.searchParams.has("fresh"))) return;
   const key = own && (req.mode === "navigate" || u.pathname === "/") ? "/" : req;
   e.respondWith(
     caches.open(C).then(async (c) => {
@@ -36,7 +36,23 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data.json(); } catch (x) {}
-  e.waitUntil(self.registration.showNotification(d.title || "Our Countdowns", { body: d.body || "", icon: "/icon-180.png", badge: "/icon-180.png", data: { id: d.id || "" }, tag: d.id || undefined }));
+  e.waitUntil(
+    (async () => {
+      try {
+        await self.registration.showNotification(d.title || "Our Countdowns", { body: d.body || "", icon: "/icon-180.png", badge: "/icon-180.png", data: { id: d.id || "" }, tag: d.id || undefined });
+      } finally {
+        // The red number on the app's home-screen icon: one more for each notification that arrives while the app is
+        // closed. The running tally is kept in the cache; the app corrects it to the true unread count when it is opened.
+        try {
+          const c = await caches.open(C);
+          const hit = await c.match("/__badge");
+          const n = (hit ? Number(await hit.text()) || 0 : 0) + 1;
+          await c.put("/__badge", new Response(String(n)));
+          if (self.navigator && self.navigator.setAppBadge) await self.navigator.setAppBadge(n);
+        } catch (x) {}
+      }
+    })(),
+  );
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
