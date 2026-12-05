@@ -902,7 +902,7 @@ const moved=new Map();
 function cardHTML(ev,fmt){
   const I=info(ev,new Date()),w=words(ev,I),tag=tagText(I);
   const seenKey=ev.id+I.state,t0m=moved.get(seenKey),gone=t0m?Date.now()-t0m:0,still=gone>3200;if(I.state!=="normal"&&!t0m)moved.set(seenKey,Date.now());
-  const longest=Math.max(4,...String(ev.title||"").split(/\s+/).map(x=>x.length)),sideW=w.word?128:w.num.length>=4?16+w.num.length*25+(w.num.length-1)*3:w.num.length===3?112:92;
+  const longest=Math.max(4,...String(ev.title||"").split(/\s+/).map(x=>x.length)),sideW=w.word?106:w.num.length>=4?16+w.num.length*25+(w.num.length-1)*3:w.num.length===3?112:92;
   let h='<button type="button" class="card '+fmt+(still?" still":"")+" s-"+I.state+'" style="--ad:-'+gone+'ms;--L:'+longest+";--sw:"+sideW+"px;"+styleOf(ev,I)+'" data-id="'+esc(ev.id)+'">';
   h+=posterHTML(ev,false);
   const top='<span class="top">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+"</span>";
@@ -1698,7 +1698,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796449160";
+const BUILD="1796464238";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
