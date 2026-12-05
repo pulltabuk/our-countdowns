@@ -121,24 +121,19 @@ form.autoedit [data-own]{display:none!important}
 .flap b::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;background:var(--c);opacity:.6}
 .flap.d4 b{width:25px;height:42px;font-size:1.65rem;border-radius:7px}
 .flap b.w{width:auto;padding:0 12px;font-size:1.2rem;letter-spacing:.04em;text-transform:uppercase}
-.big .flap{gap:4px}
-.big .flap b{width:40px;height:66px;font-size:2.8rem;border-radius:10px}
-.big .flap.d4 b{width:31px;height:52px;font-size:2.1rem}
-.big .flap b.w{width:auto;font-size:1.5rem}
 .lrow .num{font-size:3rem;letter-spacing:-.04em}
 .lrow .num.d4{font-size:2.35rem}
 .lrow .num.word{font-size:1.3rem;line-height:1;letter-spacing:-.02em;overflow-wrap:anywhere}
 .lrow .unit{font-size:.6875rem}
 .card.big{min-height:208px}
 .big .wm{width:72px;height:72px;font-size:2.6rem}
-.big .ttl{font-size:1.5rem}
-.big .when{font-size:1rem}
+/* the name is as large as it can be without its longest word (--L letters) being split beside the count (--sw wide) */
+.big .ttl{line-height:1.12;font-size:clamp(.95rem,calc((min(100vw,560px) - 168px - var(--sw,92px)) / (var(--L,8) * .58)),1.4rem)}
+.big .when{font-size:.9375rem}
 
-.big .side{gap:14px}
 .big .num{font-size:4.3rem}
 .big .num.d4{font-size:3.3rem}
 .big .num.word{font-size:1.8rem}
-.big .unit{font-size:.8125rem}
 
 .tick{font-variant-numeric:tabular-nums;font-size:.8125rem;font-weight:600;opacity:.85}
 /* the last ten days on a list card: the same boxes as the event page, in miniature (ticked = done, white = today) */
@@ -408,15 +403,23 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 /* icon and transport badges: round stickers pinned on the poster's bottom corners, the same on every poster */
 .pz em{position:absolute;right:-11px;bottom:-11px;width:30px;height:30px;border-radius:50%;background:#FFF1D0;box-shadow:0 0 0 2px #20143A,0 3px 0 2px rgba(0,0,0,.2);display:grid;place-items:center;font-style:normal;font-size:1.05rem;line-height:1}
 .pz em.tp{right:auto;left:-11px}
-.card.big{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center}
-.big .pz{grid-row:1/3;width:104px;margin-left:20px}
+/* A double-size card keeps the same three columns as every other card (poster, words, count on the right) with a
+   bigger poster and name. Its last-ten-days boxes run the full width underneath, at a larger size. */
+.card.big{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:center;row-gap:7px;padding:20px 0}
+.big .pz{grid-column:1;grid-row:1/span 4;width:94px;margin-left:16px}
+.big .body{display:contents}
+.big .tag{grid-column:2/4;grid-row:1;justify-self:start;margin:0 16px 2px 18px}
+.big .ttl{grid-column:2;grid-row:2;align-self:center;margin-left:18px;margin-right:8px}
+/* the count sits on the right beside the name, in line with the counts on every other card */
+.big .side{grid-column:3;grid-row:2;align-self:center;padding:0 16px 0 0}
+.big .when{grid-column:2/4;grid-row:3;margin:0 16px 0 18px}
+.big .pips{grid-column:2/4;grid-row:4;max-width:none;width:auto;margin:5px 16px 0 18px;gap:3.5px}
+.big .pips i{font-size:.6875rem;border-radius:5.5px}.big .pips i.gone{font-size:.75rem}
 .big .pz em{width:40px;height:40px;font-size:1.45rem;right:-13px;bottom:-13px}
 .big .pz em.tp{right:auto;left:-13px}.detail .pz em.tp{right:auto;left:-16px}
 .tr{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tr button{border-radius:14px;padding:14px 6px;min-height:58px;font-weight:700;text-align:center;background:var(--field);border:1px solid var(--line)}
 .tr button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.big .body{padding:20px 16px 10px 24px}
-.big .side{flex-direction:row;align-items:flex-end;justify-content:flex-start;gap:12px;padding:0 16px 22px 24px}
 .detail .pz{width:min(60%,230px);margin:4px 0 14px 8px;align-self:flex-start}
 .detail .pz svg{border-radius:10px;box-shadow:0 0 0 6px #FFF1D0,0 14px 30px -10px rgba(0,0,0,.55)}
 .detail .pz em{width:40px;height:40px;font-size:1.45rem;right:-16px;bottom:-16px}
@@ -449,12 +452,12 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   .flap b{width:25px;height:42px;font-size:1.65rem}
   .flap.d4 b{width:20px;height:36px;font-size:1.3rem}
   .lrow .unit{font-size:.625rem}
-  .big .pz{width:76px;margin-left:14px}
-  .big .ttl{font-size:1.3rem}
-  .big .body{padding:16px 12px 8px 18px}
-  .big .side{padding:0 12px 18px 18px}
-  .big .flap b{width:34px;height:56px;font-size:2.3rem}
-  .big .flap.d4 b{width:26px;height:46px;font-size:1.8rem}
+  .big .pz{width:76px;margin-left:12px}
+  .big .ttl{font-size:clamp(.9rem,calc((100vw - 140px - var(--sw,92px)) / (var(--L,8) * .58)),1.15rem);margin-left:14px;margin-right:6px}
+  .big .tag{margin:0 12px 2px 14px}
+  .big .side{padding-right:12px}
+  .big .when{margin:0 12px 0 14px}
+  .big .pips{grid-template-columns:repeat(10,1fr);max-width:none;margin:5px 12px 0 14px;gap:3px}
   .dwrap{padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
   .dbar{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
   .detail .ttl{font-size:1.8rem}
@@ -485,8 +488,14 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   .lrow .pz{margin-top:14px}
   .lrow .body{flex:1 1 0}
   .lrow .side{flex:1 1 100%;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:14px 14px 14px 14px}
-  .card.big{display:flex}
-  .big .pz{width:60px}
+  .card.big{display:flex;padding:0}
+  .big .pz{width:60px;margin-top:14px}
+  .big .body{display:flex}
+  .big .tag,.big .ttl,.big .when{margin:0}
+  .big .ttl{font-size:1.1rem}
+  .big .side{padding:14px}
+  .big .pips{grid-template-columns:repeat(5,1fr);max-width:98px;margin:8px 0 0}
+  .big .pips i{font-size:.5625rem}
   .dtop{flex-direction:column;align-items:flex-start}
   .dtop .cnt{align-items:flex-start}
   .detail .dtop .pz{width:120px;max-width:none}
@@ -893,7 +902,8 @@ const moved=new Map();
 function cardHTML(ev,fmt){
   const I=info(ev,new Date()),w=words(ev,I),tag=tagText(I);
   const seenKey=ev.id+I.state,t0m=moved.get(seenKey),gone=t0m?Date.now()-t0m:0,still=gone>3200;if(I.state!=="normal"&&!t0m)moved.set(seenKey,Date.now());
-  let h='<button type="button" class="card '+fmt+(still?" still":"")+" s-"+I.state+'" style="--ad:-'+gone+'ms;'+styleOf(ev,I)+'" data-id="'+esc(ev.id)+'">';
+  const longest=Math.max(4,...String(ev.title||"").split(/\s+/).map(x=>x.length)),sideW=w.word?128:w.num.length>=4?16+w.num.length*25+(w.num.length-1)*3:w.num.length===3?112:92;
+  let h='<button type="button" class="card '+fmt+(still?" still":"")+" s-"+I.state+'" style="--ad:-'+gone+'ms;--L:'+longest+";--sw:"+sideW+"px;"+styleOf(ev,I)+'" data-id="'+esc(ev.id)+'">';
   h+=posterHTML(ev,false);
   const top='<span class="top">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+"</span>";
   const num='<span class="num'+(w.word?" word":"")+'">'+esc(w.num)+"</span>";
@@ -1688,7 +1698,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796415476";
+const BUILD="1796449160";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
