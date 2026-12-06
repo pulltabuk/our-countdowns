@@ -416,14 +416,28 @@ export default async (req: Request, context: Context) => {
     const full = clean({ ...b, title: "x", y: 2000, m: 1, d: 1 });
     if (!full) return json({ error: "invalid" }, 400);
     const was = (await s.get("ao/" + id, { type: "json" })) as Record<string, unknown> | null;
-    const now = { color: full.color, icon: full.icon, scene: full.scene, important: full.important, todo: full.todo };
+    // "pin" puts the automatic date on the shared home-page list for both phones
+    const now = { color: full.color, icon: full.icon, scene: full.scene, important: full.important, todo: full.todo, pin: !!b.pin };
     await s.setJSON("ao/" + id, now);
     const what = listChanges(was, now);
+    if (!!was?.pin !== now.pin) what.push(now.pin ? "added it to the shared list" : "took it off the shared list");
     const listOnly = [...what];
     if (was && ["color", "icon", "scene", "important"].some((k) => String(was[k] ?? "") !== String((now as Record<string, unknown>)[k] ?? ""))) what.push("changed how it looks");
     await log(id, titleFromSlug(id), what);
     if (listOnly.length) context.waitUntil(notifyOthers("Updated: " + titleFromSlug(id), listOnly, id).catch((e) => console.error("notify", e)));
     await bump();
+    return json({ ok: true });
+  }
+
+  // Automatic dates a phone has put on its own "Just Mine" list. Stored under that phone's key, so only it sees them.
+  if (head === "pins" && req.method === "PUT") {
+    if (!keyHash) return json({ error: "key" }, 400);
+    const b = (await req.json().catch(() => ({}))) as { slug?: unknown; on?: unknown };
+    const slug = str(b.slug, 60);
+    if (!/^[a-z0-9-]{1,60}$/.test(slug)) return json({ error: "bad id" }, 400);
+    const mine = (((await s.get("pin/" + keyHash, { type: "json" })) as string[] | null) || []).filter((x) => x !== slug);
+    if (b.on) mine.push(slug);
+    await s.setJSON("pin/" + keyHash, mine.slice(-80));
     return json({ ok: true });
   }
 
@@ -434,7 +448,14 @@ export default async (req: Request, context: Context) => {
     // everything is asked for at once rather than one thing after another
     const all = async (prefix: string) =>
       Promise.all((await s.list({ prefix })).blobs.map(async (b) => ({ key: b.key, data: (await s.get(b.key, { type: "json" })) as Record<string, unknown> | null })));
-    const [evs, pfs, aos, act, revNow] = await Promise.all([all("ev/"), all("pf/"), all("ao/"), s.get("act", { type: "json" }), s.get("meta/rev")]);
+    const [evs, pfs, aos, act, revNow, myPins] = await Promise.all([
+      all("ev/"),
+      all("pf/"),
+      all("ao/"),
+      s.get("act", { type: "json" }),
+      s.get("meta/rev"),
+      keyHash ? s.get("pin/" + keyHash, { type: "json" }) : null,
+    ]);
     const events = evs
       .map(({ key, data }) => {
         if (!data) return null;
@@ -466,7 +487,8 @@ export default async (req: Request, context: Context) => {
     const activity = ((act as Entry[] | null) || [])
       .filter((a) => (!a.owner || a.owner === keyHash) && Date.now() - a.t < KEEP)
       .map(({ k, owner, ...rest }) => ({ ...rest, mine: !!keyHash && k === keyHash }));
-    return json({ rev: revNow || "0", events, profiles, auto, activity, hasAdmin: !!cfg.adminHash, admin: isAdmin });
+    const pins = Array.isArray(myPins) ? myPins.filter((x) => typeof x === "string") : [];
+    return json({ rev: revNow || "0", events, profiles, auto, pins, activity, hasAdmin: !!cfg.adminHash, admin: isAdmin });
   }
 
   if (!id || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return json({ error: "bad id" }, 400);

@@ -261,6 +261,9 @@ form.autoedit [data-own]{display:none!important}
 /* people */
 .av{display:inline-grid;place-items:center;border-radius:50%;background:var(--ink,var(--fg));color:var(--c,var(--bg));font-weight:800;object-fit:cover;flex:none;overflow:hidden;width:44px;height:44px;font-size:1.1rem}
 .av.sm{width:28px;height:28px;font-size:.8rem}.av.lg{width:64px;height:64px;font-size:1.6rem}.av.xl{width:96px;height:96px;font-size:2.4rem}
+.pinseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pinseg button{border-radius:14px;padding:12px 6px;min-height:52px;font-weight:700;font-size:.9375rem;text-align:center;box-shadow:0 0 0 1.5px var(--ink) inset}
+.pinseg button[aria-pressed="true"]{background:var(--ink);color:var(--c);box-shadow:none}
 .byline{display:flex;align-items:center;gap:14px;border-top:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);padding-top:22px}
 .autob .pi{width:64px;height:64px;vertical-align:0}
 .byline b{display:block;font-family:var(--display);font-size:1.2rem}.byline span{font-size:.875rem;opacity:.85}
@@ -507,6 +510,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   .trow{flex-wrap:wrap}
   .tl-ends{flex-direction:column;align-items:flex-start;gap:6px}
   .byline,.claim,.picked,.sugg,.merow{flex-wrap:wrap}
+  .pinseg{grid-template-columns:1fr}
   .dbar .chip{padding:8px 14px}
 }
 
@@ -910,7 +914,7 @@ function cardHTML(ev,fmt){
   const body='<span class="unit">'+w.unit+'</span><span class="ttl">'+esc(ev.title)+'</span><span class="when">'+esc(whenText(ev,I.t))+(ev.mode==="month"&&I.state!=="today"?" · counts to the 1st":"")+"</span>";
   const extra=(I.state==="final"?pips(I.days):"")+(fmt==="hero"?'<span class="tick" data-tick="'+esc(ev.id)+'">'+tickText(I)+"</span>":"");
   const d4=!w.word&&w.num.length>=4?" d4":"";
-  h+='<span class="body">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+'<span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+'</span><span class="when">'+(ev.auto?AUTO+" ":ev.priv?PRIV+" ":"")+esc(ev.mode==="month"?whenText(ev,I.t):I.t.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(hasTime(ev)?", "+ev.time:""))+"</span>"+(I.state==="final"?pips(I.days):"")+"</span>";
+  h+='<span class="body">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+'<span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+'</span><span class="when">'+(ev.auto?AUTO+" "+(ev.pin==="mine"?PRIV+" ":""):ev.priv?PRIV+" ":"")+esc(ev.mode==="month"?whenText(ev,I.t):I.t.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(hasTime(ev)?", "+ev.time:""))+"</span>"+(I.state==="final"?pips(I.days):"")+"</span>";
   const flaps=w.word?'<b class="w">'+esc(ev.mode==="month"?I.t.toLocaleDateString(undefined,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join("");
   h+='<span class="side"><span class="flap'+d4+'" aria-label="'+esc(w.num)+'">'+flaps+'</span><span class="unit">'+(I.state==="today"?"is here":I.days===1?"sleep to go":"days to go")+"</span></span>";
   return h+"</button>";
@@ -955,8 +959,11 @@ function bankFallback(y0){const out=[],iso=d=>d.getFullYear()+"-"+String(d.getMo
     [["New Year's Day",sub(ny,2,1)],["Good Friday",addD(e,-2)],["Easter Monday",addD(e,1)],["Early May bank holiday",nthWd(y,4,1,1)],["Spring bank holiday",lastWd(y,4,1)],["Summer bank holiday",lastWd(y,7,1)],["Christmas Day",sub(x,2,2)],["Boxing Day",sub(b,2,2)]]
      .forEach(r=>out.push({title:r[0],date:iso(r[1]),notes:""}))}
   return out}
+/* automatic dates this phone has put on its own "Just Mine" list; ones on the shared list carry pin:true themselves */
+let myPins=[];try{myPins=JSON.parse(localStorage.getItem("oc.pins")||"[]")||[]}catch(e){}
+function setPins(list){if(!Array.isArray(list))return;myPins=list.filter(x=>typeof x==="string");try{localStorage.setItem("oc.pins",JSON.stringify(myPins))}catch(e){}}
 function mkAuto(id,title,d,pv,kind,look){const o=autoOv[id]||{};
-  return{id,auto:true,kind,title,mode:"day",y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),icon:"icon" in o?String(o.icon||""):look.icon,color:o.color||look.color,scene:o.scene||look.scene,important:!!o.important,todo:Array.isArray(o.todo)?o.todo:[],prevT:pv.getTime()}}
+  return{id,auto:true,kind,pin:o.pin?"shared":myPins.includes(id)?"mine":"",title,mode:"day",y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),icon:"icon" in o?String(o.icon||""):look.icon,color:o.color||look.color,scene:o.scene||look.scene,important:!!o.important,todo:Array.isArray(o.todo)?o.todo:[],prevT:pv.getTime()}}
 function autoList(){
   const today=sod(new Date()),out=[],by={};
   (hol.length?hol:bankFallback(today.getFullYear())).forEach(e=>{if(e&&e.title&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||""))(by[e.title]=by[e.title]||[]).push(e)});
@@ -969,8 +976,20 @@ function autoList(){
 }
 const findEv=id=>events.find(e=>e.id===id)||autoEvs.find(e=>e.id===id);
 async function saveAuto(ev,patch){
-  const cur=Object.assign({color:ev.color,icon:ev.icon,scene:ev.scene||"",important:!!ev.important,todo:ev.todo||[]},patch);
+  const cur=Object.assign({color:ev.color,icon:ev.icon,scene:ev.scene||"",important:!!ev.important,todo:ev.todo||[],pin:ev.pin==="shared"},patch);
   await send("PUT","auto/"+ev.id,cur);autoOv[ev.id]=cur;try{localStorage.setItem("oc.auto",JSON.stringify(autoOv))}catch(e){}lastJSON="";render();
+}
+/* put an automatic date on the shared list ("shared"), on this phone's own list ("mine"), or take it off both ("") */
+async function setPin(ev,where){
+  if(!ev||!ev.auto||ev.pin===where)return;
+  try{
+    if((ev.pin==="mine")!==(where==="mine")){
+      setPins(where==="mine"?myPins.filter(x=>x!==ev.id).concat([ev.id]):myPins.filter(x=>x!==ev.id));
+      await send("PUT","pins",{slug:ev.id,on:where==="mine"});
+    }
+    if((ev.pin==="shared")!==(where==="shared"))await saveAuto(ev,{pin:where==="shared"});
+    else{lastJSON="";render()}
+  }catch(e){status("That change did not save. Check your connection and try again.");lastJSON="";render()}
 }
 let holAsked=false;
 async function loadHol(){
@@ -985,6 +1004,8 @@ $("sort").value=view.sort;$("show").value=view.show;
 function sorted(){
   const now=new Date(),act=[],past=[];
   events.forEach(ev=>{if(!ev||!ev.title||!ev.y)return;const I=info(ev,now);(I.state==="past"?past:act).push({ev,I})});
+  /* automatic dates that have been added to a list sit among the events */
+  autoEvs.forEach(ev=>{if(ev.pin)act.push({ev,I:info(ev,now)})});
   act.sort((a,b)=>(a.I.state==="today"?-1:a.I.days)-(b.I.state==="today"?-1:b.I.days));
   past.sort((a,b)=>b.I.days-a.I.days);
   return{act,past};
@@ -993,8 +1014,8 @@ function sorted(){
 function render(){
   const now=new Date();lastDay=dayKey(now);
   $("today-line").textContent=now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
-  const{act,past}=sorted(),wall=$("wall");
   autoEvs=autoList();
+  const{act,past}=sorted(),wall=$("wall");
   $("tools").hidden=!loaded&&!act.length;
   let topEv=null;
   if(!act.length&&view.show!=="auto"){
@@ -1002,7 +1023,7 @@ function render(){
       ?'<div class="empty"><b>Fetching your dates</b><p>Your countdowns will appear here in a moment.</p></div>'
       :'<div class="empty"><b>Nothing to count down to yet</b><p>Add a trip, a birthday or a big day and it becomes a poster here, counting down for both of you.</p>'+(canWrite?'<button class="btn" type="button" data-add>Add your first date</button>':"")+"</div>";
   }else{
-    let list=view.show==="auto"?autoEvs.map(ev=>({ev,I:info(ev,now)})).sort((a,b)=>a.I.days-b.I.days):view.show==="shared"?act.filter(a=>!a.ev.priv):view.show==="mine"?act.filter(a=>a.ev.priv):act;
+    let list=view.show==="auto"?autoEvs.map(ev=>({ev,I:info(ev,now)})).sort((a,b)=>a.I.days-b.I.days):view.show==="shared"?act.filter(a=>a.ev.auto?a.ev.pin==="shared":!a.ev.priv):view.show==="mine"?act.filter(a=>a.ev.auto?a.ev.pin==="mine":a.ev.priv):act;
     if(view.sort==="far")list=list.slice().reverse();
     else if(view.sort==="upd"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.updatedAt||b.ev.createdAt||0)-(a.ev.updatedAt||a.ev.createdAt||0));
     else if(view.sort==="new"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.createdAt||0)-(a.ev.createdAt||0));
@@ -1055,12 +1076,14 @@ function renderDetail(ev){
   el.className="detail s-"+I.state;el.setAttribute("style",styleOf(ev,I));
   const facts=[hasTime(ev)?"At "+ev.time:"",TR_ICON[ev.transport]?TR_ICON[ev.transport]+" Going by "+ev.transport:"",ev.repeat?"Every year":""].filter(Boolean);
   let h='<div class="dwrap"><div class="dbar"><button type="button" class="chip" data-dclose>‹ Back</button>'+(canWrite?'<button type="button" class="chip" data-dedit>Edit</button>':"")+"</div>";
-  h+='<div class="dhead">'+(I.state==="milestone"?stamp(I.days,"d"):"")+'<span class="thead"><span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+"</span>"+(ev.icon?'<em class="stk">'+esc(ev.icon)+"</em>":"")+'</span><span class="when">'+(ev.auto?AUTO+" ":ev.priv?PRIV+" ":"")+esc(whenText(ev,real.t))+"</span>"+(facts.length?'<span class="facts">'+facts.map(f=>"<i>"+esc(f)+"</i>").join("")+"</span>":"")+"</div>";
+  h+='<div class="dhead">'+(I.state==="milestone"?stamp(I.days,"d"):"")+'<span class="thead"><span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+"</span>"+(ev.icon?'<em class="stk">'+esc(ev.icon)+"</em>":"")+'</span><span class="when">'+(ev.auto?AUTO+" "+(ev.pin==="mine"?PRIV+" ":""):ev.priv?PRIV+" ":"")+esc(whenText(ev,real.t))+"</span>"+(facts.length?'<span class="facts">'+facts.map(f=>"<i>"+esc(f)+"</i>").join("")+"</span>":"")+"</div>";
   h+='<div class="dtop">'+posterHTML(ev,true)+'<div class="cnt"><span class="flap'+(w.word?"":" n"+w.num.length)+'" aria-label="'+esc(w.num)+'">'+(w.word?'<b class="w">'+esc(ev.mode==="month"?I.t.toLocaleDateString(undefined,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join(""))+'</span><span class="unit">'+(I.state==="today"?(ev.mode==="month"?"has arrived":"is the day"):I.state==="past"?(I.days===-1?"day ago":"days ago"):(I.days===1?"sleep to go":"days to go"))+"</span></div></div>";
   if(I.state==="past")h+='<div class="shout">A memory. '+(ev.mode==="month"?"This was in ":"This happened on ")+esc(whenText(ev,real.t))+".</div>";
   if(I.state==="today")h+='<div class="shout">'+(ev.mode==="month"?"The month you were waiting for is here.":"No more counting. This is it.")+'</div><button type="button" class="bigbtn" data-party>Celebrate '+esc(ev.icon)+"</button>"+(pv==null&&hasTime(ev)&&targetTs(ev,real.t)>Date.now()?liveSec(ev,real.t,""):"");
   else if(SPECIAL[I.days])h+='<div class="shout">'+SPECIAL[I.days]+"</div>";
   if(I.state==="final")h+=finalTrack(I.days);
+  if(ev.auto&&canWrite)h+='<div class="sec"><h3>Show on the home page</h3><div class="pinseg">'+[["","Not shown"],["shared","Both of Us"],["mine","Just Mine"]].map(o=>'<button type="button" data-pin="'+o[0]+'" aria-pressed="'+(ev.pin===o[0])+'">'+o[1]+"</button>").join("")
+    +'</div><div class="small">'+(ev.pin==="shared"?"On the home page for both of you, among your own events. Choose Not shown to take it off.":ev.pin==="mine"?"On your home page only; your partner does not see it there. Choose Not shown to take it off.":"This is an automatic date. Add it to the home page for both of you, or just for you.")+"</div></div>";
   if(I.state!=="today"&&I.state!=="past"){
     let wk=0;const n=Math.min(I.days,4000),base=sod(now);
     for(let i=1;i<=n;i++){if(new Date(base.getFullYear(),base.getMonth(),base.getDate()+i).getDay()===6)wk++}
@@ -1155,6 +1178,7 @@ $("detail").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const ev=findEv(openId);if(!ev)return;
   if(b.hasAttribute("data-claimnew")){claimNew=!claimNew;renderDetail(ev);const cn=$("claim-name");if(cn)cn.focus();return}
   if(b.dataset.claim){save(ev.id,Object.assign({},ev,{by:b.dataset.claim})).catch(()=>{});return}
+  if(b.dataset.pin!=null){setPin(ev,b.dataset.pin);return}
   if(b.dataset.tb){remOpen=remOpen===b.dataset.tb?null:b.dataset.tb;renderDetail(ev);return}
   if(b.hasAttribute("data-remclose")){remOpen=null;renderDetail(ev);return}
   if(b.dataset.remclear){const tid=b.dataset.remclear;remOpen=null;saveTodo(ev,(ev.todo||[]).map(t=>t.id===tid?Object.assign({},t,{due:"",dueTime:"",dueAt:0}):t));return}
@@ -1502,7 +1526,7 @@ function setEvents(list,pf,ao){
   lastJSON=j;events=list;writeCache();render();
 }
 /* what the screen depends on, without the bulky photos: used to skip redrawing when nothing has changed */
-function stateKey(list){return JSON.stringify([list,Object.keys(profiles).sort().map(id=>[id,profiles[id].name,profiles[id].pv||"",!!profiles[id].photo,profiles[id].taken,profiles[id].mine]),autoOv])}
+function stateKey(list){return JSON.stringify([myPins,list,Object.keys(profiles).sort().map(id=>[id,profiles[id].name,profiles[id].pv||"",!!profiles[id].photo,profiles[id].taken,profiles[id].mine]),autoOv])}
 async function fetchPhotos(ids,pf){
   let got=false;
   for(const id of ids){try{const d=await api("GET","profiles/"+id),ph=okPhoto(d.photo),want=(pf.find(p=>p.id===id)||{}).pv||"";if(profiles[id]){profiles[id].photo=ph;profiles[id].pv=want;got=true}}catch(e){}}
@@ -1539,7 +1563,7 @@ async function sync(full){
   if(outbox.length&&!(await flush())){pendingNote();loaded=true;syncing=false;return}
   try{
     if(!full&&rev&&Date.now()-lastFull<12*36e5){const r=await api("GET","rev");if(r.rev===rev){status("");if(!loaded){loaded=true;render()}loadHol();syncing=false;return}}
-    const d=await api("GET","events");gotAll(d);status("");setRole(d);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();
+    const d=await api("GET","events");gotAll(d);status("");setRole(d);setPins(d.pins);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();
   }
   catch(e){
     if(e.code==="auth"){pass="";showGate(true,"That passcode no longer works. Enter it again.")}
@@ -1688,7 +1712,7 @@ $("gate-form").addEventListener("submit",async e=>{
     if(!gateClaimed)await api("POST","claim",{pass:v});
     pass=v;const d=await api("GET","events");
     try{localStorage.setItem("oc.pass",pass)}catch(x){}
-    $("gate").hidden=true;$("g-pass").value="";lock();status("");gotAll(d);setRole(d);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();maybeAskMe();
+    $("gate").hidden=true;$("g-pass").value="";lock();status("");gotAll(d);setRole(d);setPins(d.pins);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();maybeAskMe();
   }catch(x){
     pass="";
     if(x.code==="claimed")showGate(true,"A passcode has already been created. Enter it to open.");
@@ -1698,7 +1722,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796464238";
+const BUILD="1796555009";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
