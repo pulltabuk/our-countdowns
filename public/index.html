@@ -532,7 +532,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   <button type="button" class="merow" id="who-row" hidden><span class="av md">?</span><span class="rt"><b>Who is using this phone?</b><span>Choose your name so you both see who added what</span></span><span class="go">Choose</span></button>
   <div class="tools" id="tools" hidden>
     <label class="pick" for="sort"><span>Order</span><select id="sort"><option value="soon">Soonest</option><option value="far">Longest</option><option value="az">A to Z</option><option value="za">Z to A</option><option value="new">Recently Created</option><option value="upd">Recently Updated</option></select></label>
-    <label class="pick" for="show"><span>Show</span><select id="show"><option value="all">Everything</option><option value="shared">Both of Us</option><option value="mine">Just Mine</option><option value="auto">UK Holidays and Interesting Dates</option></select></label>
+    <label class="pick" for="show"><span>Show</span><select id="show"><option value="all">Everything</option><option value="mine">Just Mine</option><option value="shared">Both of Us</option><option value="auto">UK Holidays and Interesting Dates</option></select></label>
   </div>
   <main class="wall" id="wall" aria-live="polite"></main>
 </div>
@@ -561,8 +561,8 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 <div class="sheet" id="memories" hidden>
   <div class="panel" role="dialog" aria-label="Memories">
     <div class="phead"><h2>Memories</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
-    <p class="hint">Events that have been and gone, most recent first. Tap one to look back at it.</p>
-    <div class="rows" id="mem-rows"></div>
+    <p class="hint">Events that have been and gone, most recent first, with how long ago each one was. Tap one to look back at it.</p>
+    <div class="wall noanim" id="mem-rows"></div>
   </div>
 </div>
 <div class="sheet" id="activity" hidden>
@@ -916,7 +916,7 @@ function cardHTML(ev,fmt){
   const d4=!w.word&&w.num.length>=4?" d4":"";
   h+='<span class="body">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+'<span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+'</span><span class="when">'+(ev.auto?AUTO+" "+(ev.pin==="mine"?PRIV+" ":""):ev.priv?PRIV+" ":"")+esc(ev.mode==="month"?whenText(ev,I.t):I.t.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(hasTime(ev)?", "+ev.time:""))+"</span>"+(I.state==="final"?pips(I.days):"")+"</span>";
   const flaps=w.word?'<b class="w">'+esc(ev.mode==="month"?I.t.toLocaleDateString(undefined,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join("");
-  h+='<span class="side"><span class="flap'+d4+'" aria-label="'+esc(w.num)+'">'+flaps+'</span><span class="unit">'+(I.state==="today"?"is here":I.days===1?"sleep to go":"days to go")+"</span></span>";
+  h+='<span class="side"><span class="flap'+d4+'" aria-label="'+esc(w.num)+'">'+flaps+'</span><span class="unit">'+(I.state==="today"?"is here":I.state==="past"?(I.days===-1?"day ago":"days ago"):I.days===1?"sleep to go":"days to go")+"</span></span>";
   return h+"</button>";
 }
 
@@ -1038,8 +1038,8 @@ function render(){
   /* past events live on their own Memories page, opened from the menu */
   $("open-mem").hidden=!past.length;
   $("open-mem").innerHTML='<span class="av md">'+past.length+'</span><span class="rt"><b>Memories</b><span>'+(past.length===1?"1 past event":past.length+" past events")+'</span></span><span class="go">View</span>';
-  $("mem-rows").innerHTML=past.length?past.map(a=>rowHTML(a.ev,(-a.I.days)+(a.I.days===-1?" day ago":" days ago"),"View")).join("")
-    :'<div class="row"><span class="rt"><span>No memories yet. An event moves here the day after it happens.</span></span></div>';
+  $("mem-rows").innerHTML=past.length?past.map(a=>cardHTML(a.ev,"lrow")).join("")
+    :'<div class="empty"><b>No memories yet</b><p>An event moves here the day after it happens.</p></div>';
   $("quick-add").hidden=!canWrite;$("who-row").hidden=!!me||!pass||!loaded;
   renderManage();
   if(openId){const ev=findEv(openId);if(ev)renderDetail(ev);else closeDetail()}
@@ -1198,7 +1198,7 @@ function rowClick(e,from){const r=e.target.closest("[data-edit]");if(!r||!canWri
 let memBack=false,memFrom=false;
 function openMemories(){history.pushState({oc:1},"");memBack=!$("manage").hidden;$("manage").hidden=true;$("memories").hidden=false;lock()}
 $("open-mem").addEventListener("click",openMemories);$("open-mem2").addEventListener("click",openMemories);
-$("mem-rows").addEventListener("click",e=>{const r=e.target.closest("[data-edit]");if(!r||!findEv(r.dataset.edit))return;memFrom=true;$("memories").hidden=true;openDetail(r.dataset.edit)});
+$("mem-rows").addEventListener("click",e=>{const r=e.target.closest(".card");if(!r||!findEv(r.dataset.id))return;memFrom=true;$("memories").hidden=true;openDetail(r.dataset.id)});
 $("manage-rows").addEventListener("click",e=>rowClick(e,"manage"));
 let back=null;
 function closeEditor(){$("editor").hidden=true;if(back==="manage")$("manage").hidden=false;back=null;lock()}
@@ -1722,7 +1722,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796555009";
+const BUILD="1796582604";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
