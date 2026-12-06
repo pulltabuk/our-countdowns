@@ -1,22 +1,21 @@
 import { getStore } from "@netlify/blobs";
 import type { Config } from "@netlify/functions";
 import webpush from "web-push";
-import { dueReminders, titleFromSlug } from "../lib/due.mts";
+import { dueReminders, isExpired, titleFromSlug } from "../lib/due.mts";
 
-// Runs every five minutes. Sends a phone notification for each "thing to remember" whose reminder time has arrived.
+// Runs every five minutes. It sends a phone notification for each "thing to remember" whose reminder time has
+// arrived, and it tidies up: an event that happened more than 18 months ago is removed for good.
 export default async () => {
   const s = getStore({ name: "countdowns", consistency: "strong" });
-  const keys = (await s.get("vapid", { type: "json" })) as { publicKey: string; privateKey: string } | null;
-  if (!keys) return; // nobody has turned notifications on yet
-
   const now = Date.now();
+  const keys = (await s.get("vapid", { type: "json" })) as { publicKey: string; privateKey: string } | null;
+  const subs = keys ? (await s.list({ prefix: "push/" })).blobs.map((b) => b.key) : [];
+  const canPush = !!keys && subs.length > 0; // otherwise nobody has turned notifications on
   const subject = Netlify.env.get("URL") || "https://our-countdowns-k7q4.netlify.app";
-  const subs = (await s.list({ prefix: "push/" })).blobs.map((b) => b.key);
-  if (!subs.length) return;
 
   const send = async (subKey: string, title: string, body: string, id: string) => {
     const sub = (await s.get(subKey, { type: "json" })) as webpush.PushSubscription | null;
-    if (!sub) return;
+    if (!sub || !keys) return;
     try {
       await webpush.sendNotification(sub, JSON.stringify({ title, body, id }), {
         TTL: 86400,
@@ -33,8 +32,15 @@ export default async () => {
     ...(await s.list({ prefix: "ev/" })).blobs.map((b) => ({ key: b.key, auto: false })),
     ...(await s.list({ prefix: "ao/" })).blobs.map((b) => ({ key: b.key, auto: true })),
   ];
+  let tidied = false;
   for (const d of docs) {
     const doc = (await s.get(d.key, { type: "json" })) as { title?: string; owner?: string; todo?: unknown } | null;
+    if (!d.auto && isExpired(doc, now)) {
+      await s.delete(d.key);
+      tidied = true;
+      continue;
+    }
+    if (!canPush) continue;
     const due = dueReminders(doc, now);
     if (!due.length) continue;
     const id = d.key.slice(3);
@@ -48,6 +54,7 @@ export default async () => {
       await Promise.allSettled(targets.map((k) => send(k, "Reminder: " + title, r.text, id)));
     }
   }
+  if (tidied) await s.set("meta/rev", String(Date.now())); // phones notice and refresh
 };
 
 export const config: Config = { schedule: "*/5 * * * *" };

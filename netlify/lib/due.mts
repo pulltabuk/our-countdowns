@@ -11,6 +11,16 @@ export function dueReminders(doc: { todo?: unknown } | null, now: number): Due[]
     .map((t) => ({ todoId: String(t.id), text: String(t.text), dueAt: t.dueAt as number }));
 }
 
+/** True once an event's date is more than 18 months in the past: it is then removed for good. Yearly repeats never are. */
+export function isExpired(doc: { y?: unknown; m?: unknown; d?: unknown; mode?: unknown; repeat?: unknown } | null, now: number): boolean {
+  if (!doc || doc.repeat) return false;
+  const y = Number(doc.y), m = Number(doc.m) || 1;
+  if (!y) return false;
+  const day = doc.mode === "month" ? new Date(Date.UTC(y, m, 0)).getUTCDate() : Number(doc.d) || 1;
+  // 18 months after the date, with two days' grace so no time zone can be caught early
+  return Date.UTC(y, m - 1 + 18, day + 2) < now;
+}
+
 /** "bh-christmas-day" -> "Christmas Day": automatic dates are stored by slug, without their title. */
 export function titleFromSlug(slug: string): string {
   return slug

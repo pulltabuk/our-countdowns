@@ -321,6 +321,14 @@ form.autoedit [data-own]{display:none!important}
 .arow-w+.arow-w .arow{border-top:1px solid var(--line)}
 .arow-w .ared{position:absolute;right:18px;top:0;bottom:0;display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;font-size:.9375rem}
 .arow .amain{display:flex;align-items:flex-start;gap:14px;flex:1;min-width:0;text-align:left;color:inherit}
+.mrow{display:flex;align-items:center;gap:8px}
+.mrow .card{flex:1;min-width:0}
+.mrow .abin{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;color:#D4263E;background:color-mix(in srgb,#D4263E 13%,var(--surface))}
+/* beside the bin a memory's name has less room: it shrinks just enough that its longest word is not split */
+.mrow .ttl{font-size:clamp(.95rem,calc((min(100vw,560px) - 190px - var(--sw,92px)) / (var(--L,8) * .58)),1.25rem)}
+.mconf{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:color-mix(in srgb,#D4263E 10%,var(--surface));border-radius:18px;padding:12px 14px;font-size:.9375rem;margin-top:-4px}
+.mconf span{flex:1 1 100%}
+.mini.danger{background:#D4263E;color:#fff}
 .arow .abin{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;color:#D4263E;background:color-mix(in srgb,#D4263E 13%,var(--surface))}
 .arow .rt b{font-size:1.0625rem}.arow .rt span{display:block;color:var(--fg);font-size:.9375rem;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
 .arow .rt small{display:block;color:var(--muted);font-size:.8125rem;margin-top:4px}
@@ -442,6 +450,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 
 /* ---------- narrow screens: phones with enlarged text or display zoom show fewer CSS pixels ---------- */
 @media (max-width:22.4em){
+  .mrow .ttl{font-size:clamp(.85rem,calc((100vw - 166px - var(--sw,92px)) / (var(--L,8) * .58)),1.1rem);-webkit-hyphens:auto;hyphens:auto}
   .pips{grid-template-columns:repeat(5,1fr);max-width:98px;gap:3px}
   .app{gap:18px}
   .head{flex-wrap:wrap}
@@ -561,7 +570,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 <div class="sheet" id="memories" hidden>
   <div class="panel" role="dialog" aria-label="Memories">
     <div class="phead"><h2>Memories</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
-    <p class="hint">Events that have been and gone, most recent first, with how long ago each one was. Tap one to look back at it.</p>
+    <p class="hint">Events that have been and gone, most recent first. Tap one to look back at it, or tap its red bin to delete it. A memory is kept for 18 months after its date, then removed.</p>
     <div class="wall noanim" id="mem-rows"></div>
   </div>
 </div>
@@ -1001,9 +1010,12 @@ let view={sort:"soon",show:"all"};
 try{const v=JSON.parse(localStorage.getItem("oc.view")||"{}");if(["soon","far","az","za","new","upd"].includes(v.sort))view.sort=v.sort;if(["all","shared","mine","auto"].includes(v.show))view.show=v.show}catch(e){}
 $("sort").value=view.sort;$("show").value=view.show;
 ["sort","show"].forEach(k=>$(k).addEventListener("change",e=>{view[k]=e.target.value;try{localStorage.setItem("oc.view",JSON.stringify(view))}catch(x){}render()}));
+/* a memory is kept for 18 months after its date, then removed for good */
+const expiredEv=(ev,now)=>!ev.repeat&&new Date(ev.y,(ev.m||1)-1+18,(ev.mode==="month"?new Date(ev.y,ev.m||1,0).getDate():ev.d||1)+1)<now;
+let memArm=null;
 function sorted(){
   const now=new Date(),act=[],past=[];
-  events.forEach(ev=>{if(!ev||!ev.title||!ev.y)return;const I=info(ev,now);(I.state==="past"?past:act).push({ev,I})});
+  events.forEach(ev=>{if(!ev||!ev.title||!ev.y)return;const I=info(ev,now);if(I.state!=="past")act.push({ev,I});else if(!expiredEv(ev,now))past.push({ev,I})});
   /* automatic dates that have been added to a list sit among the events */
   autoEvs.forEach(ev=>{if(ev.pin)act.push({ev,I:info(ev,now)})});
   act.sort((a,b)=>(a.I.state==="today"?-1:a.I.days)-(b.I.state==="today"?-1:b.I.days));
@@ -1038,7 +1050,8 @@ function render(){
   /* past events live on their own Memories page, opened from the menu */
   $("open-mem").hidden=!past.length;
   $("open-mem").innerHTML='<span class="av md">'+past.length+'</span><span class="rt"><b>Memories</b><span>'+(past.length===1?"1 past event":past.length+" past events")+'</span></span><span class="go">View</span>';
-  $("mem-rows").innerHTML=past.length?past.map(a=>cardHTML(a.ev,"lrow")).join("")
+  $("mem-rows").innerHTML=past.length?past.map(a=>'<div class="mrow">'+cardHTML(a.ev,"lrow")+(canWrite?'<button type="button" class="abin" data-memdel="'+esc(a.ev.id)+'" aria-label="Delete this memory">'+BINSVG+"</button>":"")+"</div>"
+      +(memArm===a.ev.id?'<div class="mconf"><span>Delete <b>'+esc(a.ev.title)+"</b> for good?"+(a.ev.priv?"":" It goes from both phones.")+'</span><button type="button" class="mini danger" data-memyes="'+esc(a.ev.id)+'">Delete</button><button type="button" class="mini ghost" data-memno>Keep</button></div>':"")).join("")
     :'<div class="empty"><b>No memories yet</b><p>An event moves here the day after it happens.</p></div>';
   $("quick-add").hidden=!canWrite;$("who-row").hidden=!!me||!pass||!loaded;
   renderManage();
@@ -1196,9 +1209,13 @@ $("wall").addEventListener("click",e=>{
 });
 function rowClick(e,from){const r=e.target.closest("[data-edit]");if(!r||!canWrite)return;const ev=events.find(x=>x.id===r.dataset.edit);if(ev)openEditor(ev,from)}
 let memBack=false,memFrom=false;
-function openMemories(){history.pushState({oc:1},"");memBack=!$("manage").hidden;$("manage").hidden=true;$("memories").hidden=false;lock()}
+function openMemories(){memArm=null;render();history.pushState({oc:1},"");memBack=!$("manage").hidden;$("manage").hidden=true;$("memories").hidden=false;lock()}
 $("open-mem").addEventListener("click",openMemories);$("open-mem2").addEventListener("click",openMemories);
-$("mem-rows").addEventListener("click",e=>{const r=e.target.closest(".card");if(!r||!findEv(r.dataset.id))return;memFrom=true;$("memories").hidden=true;openDetail(r.dataset.id)});
+$("mem-rows").addEventListener("click",e=>{
+  const del=e.target.closest("[data-memdel]");if(del){memArm=memArm===del.dataset.memdel?null:del.dataset.memdel;render();return}
+  const yes=e.target.closest("[data-memyes]");if(yes){const id=yes.dataset.memyes;memArm=null;yes.disabled=true;remove(id).catch(()=>{status("That did not delete. Check your connection and try again.");render()});return}
+  if(e.target.closest("[data-memno]")){memArm=null;render();return}
+  const r=e.target.closest(".card");if(!r||!findEv(r.dataset.id))return;memArm=null;memFrom=true;$("memories").hidden=true;openDetail(r.dataset.id)});
 $("manage-rows").addEventListener("click",e=>rowClick(e,"manage"));
 let back=null;
 function closeEditor(){$("editor").hidden=true;if(back==="manage")$("manage").hidden=false;back=null;lock()}
@@ -1722,7 +1739,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796582604";
+const BUILD="1796584727";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
