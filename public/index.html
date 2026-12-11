@@ -891,17 +891,28 @@ function safeArt(raw){
   if(artSeen.size>60)artSeen.clear();
   artSeen.set(raw,res);return res;
 }
+/* split a poster title over one to three lines of roughly equal length, never cutting a word */
+function wrapTitle(t){
+  const ws=t.split(" ").filter(Boolean);if(!ws.length)return[""];
+  const k=Math.min(ws.length,t.length<=12?1:t.length<=26?2:3);
+  if(k===1)return[t];
+  let best=[t],bestMax=1e9;
+  const go=(i,left,acc)=>{
+    if(left===1){const last=ws.slice(i).join(" "),mx=Math.max(last.length,...acc.map(x=>x.length));if(mx<bestMax){bestMax=mx;best=acc.concat([last])}return}
+    for(let j=i+1;j<=ws.length-(left-1);j++)go(j,left-1,acc.concat([ws.slice(i,j).join(" ")]));
+  };
+  go(0,k,[]);return best;
+}
 function posterHTML(ev,titled){
   const pic=safeArt(ev.art)||ART[sceneOf(ev)]();
-  let h='<span class="pz" aria-hidden="true"><svg viewBox="0 0 120 160"><rect class="sk" width="120" height="160"/>';
-  if(titled){
-    /* the name sits in a cream band across the top (two lines when long); the picture starts below it */
-    const t=String(ev.title||"").toUpperCase().replace(/\s+/g," ").trim().slice(0,30),ws=t.split(" ");let lines=[t];
-    if(t.length>11&&ws.length>1){let best=1,gap=1e9;for(let i=1;i<ws.length;i++){const g=Math.abs(ws.slice(0,i).join(" ").length-ws.slice(i).join(" ").length);if(g<gap){gap=g;best=i}}lines=[ws.slice(0,best).join(" "),ws.slice(best).join(" ")]}
-    const two=lines.length>1,fs=two?11:13,B=two?38:28,line=(x,y)=>'<text class="pt" x="60" y="'+y+'" text-anchor="middle" font-size="'+fs+'"'+(x.length*fs*.66>100?' textLength="100" lengthAdjust="spacingAndGlyphs"':' letter-spacing="1"')+">"+esc(x)+"</text>";
-    h+='<g transform="translate(0,'+B+')">'+pic+'</g><rect class="cr" width="120" height="'+B+'"/>'+(two?line(lines[0],16)+line(lines[1],31):line(t,19));
-  }else h+=pic;
-  return h+"</svg>"+(ev.icon&&!titled?"<em>"+esc(ev.icon)+"</em>":"")+(TR_ICON[ev.transport]&&(titled||TR_ICON[ev.transport]!==ev.icon)?'<em class="tp">'+TR_ICON[ev.transport]+"</em>":"")+"</span>";
+  if(!titled)return'<span class="pz" aria-hidden="true"><svg viewBox="0 0 120 160"><rect class="sk" width="120" height="160"/>'+pic+"</svg>"+(ev.icon?"<em>"+esc(ev.icon)+"</em>":"")+(TR_ICON[ev.transport]&&TR_ICON[ev.transport]!==ev.icon?'<em class="tp">'+TR_ICON[ev.transport]+"</em>":"")+"</span>";
+  /* The whole name sits in a cream band across the top, on up to three lines and sized so the longest line fits.
+     The picture is shown in full beneath it: the poster simply grows taller by the height of the band. */
+  const lines=wrapTitle(String(ev.title||"").toUpperCase().replace(/\s+/g," ").trim()),longest=Math.max(1,...lines.map(x=>x.length));
+  const fs=Math.max(7,Math.min(lines.length===1?13:lines.length===2?11:10,104/(longest*.7))),lh=fs+2.6,B=Math.round(lines.length*lh+10),top=(B-(lines.length-1)*lh-fs*.72)/2+fs*.72;
+  let h='<span class="pz" aria-hidden="true"><svg viewBox="0 0 120 '+(160+B)+'"><rect class="sk" width="120" height="'+(160+B)+'"/><g transform="translate(0,'+B+')">'+pic+'</g><rect class="cr" width="120" height="'+B+'"/>';
+  lines.forEach((x,i)=>{h+='<text class="pt" x="60" y="'+(top+i*lh).toFixed(1)+'" text-anchor="middle" font-size="'+fs.toFixed(1)+'"'+(x.length*fs*.7>104?' textLength="104" lengthAdjust="spacingAndGlyphs"':' letter-spacing=".8"')+">"+esc(x)+"</text>"});
+  return h+"</svg>"+(TR_ICON[ev.transport]?'<em class="tp">'+TR_ICON[ev.transport]+"</em>":"")+"</span>";
 }
 
 let profiles={},me="";
@@ -1097,7 +1108,7 @@ function renderDetail(ev){
   h+='<div class="dtop">'+posterHTML(ev,true)+'<div class="cnt"><span class="flap'+(w.word?"":" n"+w.num.length)+'" aria-label="'+esc(w.num)+'">'+(w.word?'<b class="w">'+esc(ev.mode==="month"?I.t.toLocaleDateString(undefined,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join(""))+'</span><span class="unit">'+(I.state==="today"?(ev.mode==="month"?"has arrived":"is the day"):I.state==="past"?(I.days===-1?"day ago":"days ago"):(I.days===1?"sleep to go":"days to go"))+"</span></div></div>";
   if(I.state==="past")h+='<div class="shout">A memory. '+(ev.mode==="month"?"This was in ":"This happened on ")+esc(whenText(ev,real.t))+".</div>";
   if(I.state==="today")h+='<div class="shout">'+(ev.mode==="month"?"The month you were waiting for is here.":"No more counting. This is it.")+'</div><button type="button" class="bigbtn" data-party>Celebrate '+esc(ev.icon)+"</button>"+(pv==null&&hasTime(ev)&&targetTs(ev,real.t)>Date.now()?liveSec(ev,real.t,""):"");
-  else if(SPECIAL[I.days])h+='<div class="shout">'+SPECIAL[I.days]+"</div>";
+  else if(SPECIAL[I.days]&&I.days!==10)h+='<div class="shout">'+SPECIAL[I.days]+"</div>";/* on day ten the panel below already says it */
   if(I.state==="final")h+=finalTrack(I.days);
   if(ev.auto&&canWrite)h+='<div class="sec"><h3>Show on the home page</h3><div class="pinseg">'+[["","Not shown"],["shared","Both of Us"],["mine","Just Mine"]].map(o=>'<button type="button" data-pin="'+o[0]+'" aria-pressed="'+(ev.pin===o[0])+'">'+o[1]+"</button>").join("")
     +'</div><div class="small">'+(ev.pin==="shared"?"On the home page for both of you, among your own events. Choose Not shown to take it off.":ev.pin==="mine"?"On your home page only; your partner does not see it there. Choose Not shown to take it off.":"This is an automatic date. Add it to the home page for both of you, or just for you.")+"</div></div>";
@@ -1743,7 +1754,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796585528";
+const BUILD="1796984730";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
