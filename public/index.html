@@ -203,8 +203,8 @@ form.autoedit [data-own]{display:none!important}
 
 /* special days */
 .card.s-milestone::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 36%,rgba(255,255,255,.6) 50%,transparent 64%);transform:translateX(-130%);animation:sweep 3s ease-in-out 1}
-.card.s-milestone::before,.card.s-final::before{content:"";position:absolute;inset:0;border-radius:inherit;border:4px solid rgba(255,255,255,.75);opacity:0;pointer-events:none;animation:ring 1.5s ease-in-out 1;will-change:opacity}
-.s-milestone .pz,.s-final .pz,.s-today .pz{animation:wobble 1.1s ease-in-out 1}
+.card.s-milestone::before,.card.s-final::before{content:"";position:absolute;inset:0;border-radius:inherit;border:3px solid rgba(255,255,255,.7);opacity:0;pointer-events:none;animation:ring 1.3s ease-in-out 1;will-change:opacity}
+.s-milestone .pz,.s-final .pz,.s-today .pz{animation:wobble 1s ease-in-out 1;will-change:transform}
 .card.s-today{background-image:linear-gradient(115deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.5) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.35) 80%,rgba(255,255,255,0));background-size:260% 100%;animation:party 3.2s linear infinite}
 .s-today .bigico{animation:hop 1s cubic-bezier(.3,1.6,.6,1) infinite alternate}
 .stamp{position:absolute;top:12px;right:12px;width:98px;height:98px;color:var(--ink)}
@@ -297,7 +297,7 @@ form.autoedit [data-own]{display:none!important}
 @keyframes party{to{background-position:-260% 0}}
 @keyframes hop{from{transform:rotate(-14deg) translateY(0)}to{transform:rotate(10deg) translateY(-12px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes wobble{0%,100%{transform:rotate(-3deg) scale(1)}50%{transform:rotate(9deg) scale(1.12)}}
+@keyframes wobble{0%,100%{transform:rotate(-3deg) scale(1)}50%{transform:rotate(2.5deg) scale(1.06)}}
 .card.still .pz,.card.still::before,.card.still::after{animation:none!important}
 .card .pz,.card::before,.card::after{animation-delay:var(--ad,0ms)!important}
 @keyframes rise{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
@@ -929,9 +929,10 @@ const SCENE_COLOR={city:"cobalt",beach:"marigold",mountains:"jade",ski:"sky",sea
 const moved=new Map();
 function cardHTML(ev,fmt){
   const I=info(ev,new Date()),w=words(ev,I),tag=tagText(I);
-  const seenKey=ev.id+I.state,t0m=moved.get(seenKey),gone=t0m?Date.now()-t0m:0,still=gone>3200;if(I.state!=="normal"&&!t0m)moved.set(seenKey,Date.now());
+  const seenKey=ev.id+I.state;if(I.state!=="normal"&&!moved.has(seenKey))moved.set(seenKey,Date.now()+600);
+  const t0m=moved.get(seenKey),gone=t0m?Date.now()-t0m:0,still=gone>3200;
   const longest=Math.max(4,...String(ev.title||"").split(/\s+/).map(x=>x.length)),sideW=w.word?106:w.num.length>=4?16+w.num.length*25+(w.num.length-1)*3:w.num.length===3?112:92;
-  let h='<button type="button" class="card '+fmt+(still?" still":"")+" s-"+I.state+'" style="--ad:-'+gone+'ms;--L:'+longest+";--sw:"+sideW+"px;"+styleOf(ev,I)+'" data-id="'+esc(ev.id)+'">';
+  let h='<button type="button" class="card '+fmt+(still?" still":"")+" s-"+I.state+'" style="--ad:'+(-gone)+'ms;--L:'+longest+";--sw:"+sideW+"px;"+styleOf(ev,I)+'" data-id="'+esc(ev.id)+'">';
   h+=posterHTML(ev,false);
   const top='<span class="top">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+"</span>";
   const num='<span class="num'+(w.word?" word":"")+'">'+esc(w.num)+"</span>";
@@ -1158,7 +1159,13 @@ function openDetail(id){const ev=findEv(id);if(!ev)return;setTint(colorOf(ev).bg
   if(info(ev,new Date()).state==="today"){partied.add(id+lastDay);celebrate(ev);fanfare()}}
 function closeDetail(){claimNew=false;remOpen=null;openId=null;pv=null;$("detail").hidden=true;$("detail").innerHTML="";lock()}
 /* Screens sit in the normal page flow (no fixed overlays), so every button can be scrolled to. */
-let homeY=0,wasOpen=false,tintNow=null,homeTint="";
+let homeY=0,wasOpen=false,wasEvent=false,tintNow=null,homeTint="";
+function flourish(wait){
+  const t=Date.now()+wait,cards=[...document.querySelectorAll("#wall .card")];moved.forEach((v,k)=>moved.set(k,t));
+  /* switching it off and on again is what makes a finished animation play once more */
+  cards.forEach(c=>c.classList.add("still"));void $("wall").offsetWidth;
+  cards.forEach(c=>{c.style.setProperty("--ad",wait+"ms");c.classList.remove("still")});
+}
 /* The strip behind the phone's clock. iPhones only pick up a new colour from a freshly added tag, so the old one is replaced, not edited. */
 function setTint(c){
   /* a darker shade of an event's colour (the clock is always white): the open event's, or on the home page the first
@@ -1172,9 +1179,11 @@ function setTint(c){
 function lock(){
   const sheetOpen=!$("activity").hidden||!$("memories").hidden||!$("manage").hidden||!$("editor").hidden||!$("gate").hidden||!$("profile").hidden,open=!!openId||sheetOpen;
   if(open&&!wasOpen)homeY=window.scrollY;
-  /* the special-day flourish on list cards plays once, when the list first appears; leaving the list and coming
-     back (which re-shows the cards) must never set it off again */
-  if(open!==wasOpen){moved.forEach((t,k)=>moved.set(k,1));document.querySelectorAll("#wall .card:not(.still)").forEach(c=>c.classList.add("still"))}
+  /* The gentle flourish on special-day cards: stopped while the list is away, and played once more on coming back
+     from an event page, a beat later so it never runs during the swipe itself. */
+  if(open&&!wasOpen){moved.forEach((t,k)=>moved.set(k,1));document.querySelectorAll("#wall .card:not(.still)").forEach(c=>c.classList.add("still"))}
+  else if(!open&&wasOpen&&wasEvent)flourish(350);
+  if(open)wasEvent=!!openId;
   $("app").hidden=open;$("detail").hidden=!openId||sheetOpen;
   // the event page is one solid colour edge to edge, including behind the phone's status bar
   const dev=openId&&!sheetOpen?findEv(openId):null;
@@ -1757,7 +1766,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796991094";
+const BUILD="1796992653";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1802,6 +1811,7 @@ async function boot(){
   }
   setInterval(()=>{if(!document.hidden)sync()},6000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("app").hidden)flourish(450)});
   if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 }
 
