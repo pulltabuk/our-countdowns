@@ -1172,6 +1172,9 @@ function setTint(c){
 function lock(){
   const sheetOpen=!$("activity").hidden||!$("memories").hidden||!$("manage").hidden||!$("editor").hidden||!$("gate").hidden||!$("profile").hidden,open=!!openId||sheetOpen;
   if(open&&!wasOpen)homeY=window.scrollY;
+  /* the special-day flourish on list cards plays once, when the list first appears; leaving the list and coming
+     back (which re-shows the cards) must never set it off again */
+  if(open!==wasOpen){moved.forEach((t,k)=>moved.set(k,1));document.querySelectorAll("#wall .card:not(.still)").forEach(c=>c.classList.add("still"))}
   $("app").hidden=open;$("detail").hidden=!openId||sheetOpen;
   // the event page is one solid colour edge to edge, including behind the phone's status bar
   const dev=openId&&!sheetOpen?findEv(openId):null;
@@ -1754,7 +1757,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1796984730";
+const BUILD="1796991094";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
