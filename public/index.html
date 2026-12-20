@@ -399,6 +399,9 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.18)}
 .two{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
 .icons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#f-icons-more{align-self:flex-start}
+.iconsmore{display:flex;flex-direction:column;gap:10px}
+.iconsmore .lab2{margin:6px 0 -2px}
 .icons button{aspect-ratio:1;border-radius:15px;font-size:1.8rem;display:grid;place-items:center;background:var(--field)}
 .icons button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--fg) inset;background:var(--surface)}
 .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
@@ -651,7 +654,9 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
       <p class="hint" id="f-loc-hint">Start typing a place name or address, then tap the right one in the list.</p></div>
     <div class="fld" id="f-month-wrap" hidden data-own><label for="f-month">Month and year</label>
       <div class="two"><select class="inp" id="f-month" aria-label="Month"></select><select class="inp" id="f-year" aria-label="Year"></select></div></div>
-    <div class="fld"><span class="lab">Pick an icon (or None)</span><div class="icons" id="f-icons"></div></div>
+    <div class="fld" id="f-icons-wrap"><span class="lab">Pick an icon (or None)</span><div class="icons" id="f-icons"></div>
+      <button type="button" class="mini ghost" id="f-icons-more" aria-expanded="false">More icons</button>
+      <div class="iconsmore" id="f-icons-all" hidden></div></div>
     <div class="sugg" id="f-sugg" hidden><i id="f-sugg-dot"></i><span id="f-sugg-text"></span><button type="button" class="mini" id="f-sugg-yes">Use it</button><button type="button" class="mini ghost" id="f-sugg-no">No thanks</button></div>
     <div class="fld"><span class="lab">Pick a colour</span><div class="swatches" id="f-colors"></div></div>
     <div class="fld"><label for="f-scene">Poster picture</label>
@@ -704,6 +709,16 @@ const COLORS=[
  {id:"plum",bg:"#7B2D6B",ink:"#FFFFFF"},{id:"lavender",bg:"#B9A6FF",ink:"#1E1447"},{id:"mint",bg:"#8EE3C2",ink:"#06382A"},
  {id:"slate",bg:"#5C6B80",ink:"#FFFFFF"}];
 const ICONS=["✈️","🏝️","🏖️","🏔️","🎿","⛺","🚗","🚢","🧳","🌍","🏙️","🗽","🎡","🎄","🎃","🎁","🎂","🎉","🥂","💍","❤️","👶","🐶","🏡","🔑","🎓","💼","💰","🎸","🎟️","🎬","🍽️","⚽","🏃","🌸","☀️","🍂","❄️","⭐","🌙","🕯️","🚆","🚌"];
+/* a wider choice, shown under "More icons" in groups */
+const MORE_ICONS=[
+ ["Music and shows",["🎻","🎼","🎹","🎺","🎷","🥁","🎤","🎵","🎧","🎭","🩰","🎪","🎨","🖼️","📚","🎮"]],
+ ["Celebrations",["🎆","🎈","🥳","🎊","🍾","🪩","💒","💐","💝","👰","🤵","🏆"]],
+ ["Trips and places",["🏰","🗼","🏛️","🗺️","⛵","🛳️","🚲","🚐","🚕","🏕️","⛱️","🌴","🏨","🎢","🦁","🐘"]],
+ ["Sport and outdoors",["🏉","🎾","⛳","🏏","🏊","🚴","🥾","🏋️","🧘","🎣","🏎️","🏇","🎳","🎯","🏀","🥊"]],
+ ["Food and drink",["🍕","🍔","🍣","🍰","☕","🍺","🍷","🍸","🫖","🧺","🍿","🍦"]],
+ ["Home and everyday",["🏠","📦","🛋️","🔨","🌱","🐱","🐴","👨‍👩‍👧","🩺","🦷","🏥","💇","💅","🛍️","💻","📝","📅","⏰"]],
+ ["Seasons and nature",["🌈","🌊","🌷","🌻","🍁","⛄","🎅","🐣","🔥","☔","🌅","🌌"]]];
+const ALL_MORE=MORE_ICONS.reduce((x,g)=>x.concat(g[1]),[]);
 const TRANSPORT=[["","None"],["plane","✈️ Plane"],["train","🚆 Train"],["car","🚗 Car"],["boat","🚢 Boat"],["coach","🚌 Coach"]];
 const TR_ICON={plane:"✈️",train:"🚆",car:"🚗",boat:"🚢",coach:"🚌"};
 const MILESTONES=[1000,500,300,200,100,75,50,25];
@@ -807,7 +822,12 @@ const KW=[["ski",/\bski|snowboard|slope/],["xmas",/christmas|xmas|santa|noel/],[
  ["train",/train|rail|eurostar/],["plane",/flight|\bfly|airport|plane/],["car",/road ?trip|\bdrive|driving/],
  ["party",/party|celebrat/],["country",/country|cottage|farm|village/],
  ["city",/brussels|paris|london|rome|berlin|amsterdam|madrid|barcelona|lisbon|prague|vienna|dublin|edinburgh|new york|nyc|tokyo|dubai|city|town|weekend|trip|museum/]];
-const ICON_SCENE={"✈️":"city","🏝️":"beach","🏖️":"beach","🏔️":"mountains","🎿":"ski","⛺":"camping","🚗":"country","🚢":"sea","🧳":"city","🌍":"city","🗽":"city","🏙️":"city","🎡":"city","🎄":"xmas","🎁":"xmas","❄️":"ski","☀️":"beach","🏡":"home","🔑":"home","🌸":"country","🍂":"country","🎸":"concert","🎟️":"theatre","🎬":"theatre","⚽":"football","🎂":"cake","❤️":"heart","💍":"heart","🍽️":"dinner","🥂":"dinner","🎃":"halloween","🚆":"train","🚌":"car"};
+const ICON_SCENE={"✈️":"city","🏝️":"beach","🏖️":"beach","🏔️":"mountains","🎿":"ski","⛺":"camping","🚗":"country","🚢":"sea","🧳":"city","🌍":"city","🗽":"city","🏙️":"city","🎡":"city","🎄":"xmas","🎁":"xmas","❄️":"ski","☀️":"beach","🏡":"home","🔑":"home","🌸":"country","🍂":"country","🎸":"concert","🎟️":"theatre","🎬":"theatre","⚽":"football","🎂":"cake","❤️":"heart","💍":"heart","🍽️":"dinner","🥂":"dinner","🎃":"halloween","🚆":"train","🚌":"car","🎓":"grad","👶":"baby","🏃":"run",
+ "🎻":"concert","🎼":"concert","🎹":"concert","🎺":"concert","🎷":"concert","🥁":"concert","🎤":"concert","🎵":"concert","🎧":"concert","🎭":"theatre","🩰":"theatre","🎪":"theatre","🍿":"theatre",
+ "🎆":"fireworks","🔥":"fireworks","💒":"heart","💐":"heart","💝":"heart","👰":"heart","🤵":"heart",
+ "🏰":"city","🗼":"city","🏛️":"city","🗺️":"city","🏨":"city","⛵":"sea","🛳️":"sea","🌊":"sea","🚲":"country","🚴":"country","🥾":"mountains","🎣":"country","🐴":"country","🐣":"country","🚐":"car","🚕":"car","🏎️":"car",
+ "🏕️":"camping","⛱️":"beach","🌴":"beach","🏊":"beach","🌅":"beach","🏉":"football","🏏":"football","⛳":"golf","🍕":"dinner","🍔":"dinner","🍣":"dinner","☕":"dinner","🍺":"dinner","🍷":"dinner","🍸":"dinner","🫖":"dinner","🧺":"country","🍰":"cake",
+ "🏠":"home","📦":"home","🛋️":"home","🔨":"home","🌱":"garden","🌷":"garden","🌻":"garden","⛄":"xmas","🎅":"xmas","🍁":"country","🌌":"camping"};
 function sceneOf(ev){
   if(ev.scene&&SCENES.includes(ev.scene))return ev.scene;
   const t=String(ev.title||"").toLowerCase();
@@ -1349,6 +1369,9 @@ const MONTHS=Array.from({length:12},(_,i)=>new Date(2024,i,1).toLocaleDateString
 $("f-month").innerHTML=MONTHS.map((m,i)=>'<option value="'+(i+1)+'">'+m+"</option>").join("");
 (function(){const y=new Date().getFullYear();let h="";for(let i=y-1;i<=y+20;i++)h+='<option value="'+i+'">'+i+"</option>";$("f-year").innerHTML=h})();
 $("f-icons").innerHTML='<button type="button" data-icon="" aria-pressed="false" style="font-size:.85rem;font-weight:700">None</button>'+ICONS.map(i=>'<button type="button" data-icon="'+i+'" aria-pressed="false" aria-label="Icon '+i+'">'+i+"</button>").join("");
+$("f-icons-all").innerHTML=MORE_ICONS.map(g=>'<span class="lab2">'+g[0]+'</span><div class="icons">'+g[1].map(i=>'<button type="button" data-icon="'+i+'" aria-pressed="false" aria-label="Icon '+i+'">'+i+"</button>").join("")+"</div>").join("");
+function showMoreIcons(on){$("f-icons-all").hidden=!on;$("f-icons-more").textContent=on?"Fewer icons":"More icons";$("f-icons-more").setAttribute("aria-expanded",on)}
+$("f-icons-more").addEventListener("click",()=>showMoreIcons($("f-icons-all").hidden));
 $("f-transport").innerHTML=TRANSPORT.map(t=>'<button type="button" data-tr="'+t[0]+'" aria-pressed="false">'+t[1]+"</button>").join("");
 $("f-transport").addEventListener("click",e=>{const b=e.target.closest("button");if(b){draft.transport=b.dataset.tr;syncForm()}});
 $("f-colors").innerHTML=COLORS.map(c=>'<button type="button" data-color="'+c.id+'" style="--c:'+c.bg+';--ink:'+c.ink+'" aria-pressed="false" aria-label="'+c.id+'"></button>').join("");
@@ -1356,7 +1379,7 @@ $("f-colors").innerHTML=COLORS.map(c=>'<button type="button" data-color="'+c.id+
 function syncForm(){
   $("f-mode-day").setAttribute("aria-pressed",draft.mode==="day");$("f-mode-month").setAttribute("aria-pressed",draft.mode==="month");
   $("f-day-wrap").hidden=draft.mode!=="day";$("f-time-wrap").hidden=draft.mode!=="day";$("f-time-clear").setAttribute("aria-pressed",!$("f-time").value);$("f-month-wrap").hidden=draft.mode!=="month";
-  $("f-icons").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.icon===(draft.icon||"")));
+  $("f-icons-wrap").querySelectorAll("[data-icon]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.icon===(draft.icon||"")));
   $("f-colors").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.color===draft.color));
   $("f-transport").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tr===(draft.transport||"")));
   $("f-vis-all").setAttribute("aria-pressed",!draft.priv);$("f-vis-me").setAttribute("aria-pressed",!!draft.priv);
@@ -1398,7 +1421,7 @@ function openEditor(ev,from){
   $("f-repeat").checked=!!(ev&&ev.repeat);$("f-important").checked=!!(ev&&ev.important);$("f-scene").value=ev&&SCENES.includes(ev.scene)?ev.scene:"auto";$("f-note").value=ev&&ev.note||"";
   $("f-err").hidden=true;$("f-delete").hidden=!ev||!!ev.auto;$("f-delete").textContent="Delete";delete $("f-delete").dataset.armed;
   $("f-save").disabled=false;$("f-save").textContent="Save";
-  $("f-flag-q").value="";$("f-flag-res").hidden=true;drawFlags();
+  $("f-flag-q").value="";$("f-flag-res").hidden=true;drawFlags();showMoreIcons(ALL_MORE.includes(draft.icon));
   syncForm();$("manage").hidden=true;$("editor").hidden=false;$("editor").firstElementChild.scrollTop=0;lock();
 }
 /* ---------- country flags: up to three per event, found by typing the country's name ---------- */
@@ -1467,7 +1490,7 @@ $("f-vis-all").addEventListener("click",()=>{draft.priv=false;syncForm()});
 $("f-vis-me").addEventListener("click",()=>{draft.priv=true;syncForm()});
 $("f-mode-day").addEventListener("click",()=>{draft.mode="day";syncForm()});
 $("f-mode-month").addEventListener("click",()=>{draft.mode="month";syncForm()});
-$("f-icons").addEventListener("click",e=>{const b=e.target.closest("button");if(b){draft.icon=b.dataset.icon;syncForm()}});
+$("f-icons-wrap").addEventListener("click",e=>{const b=e.target.closest("[data-icon]");if(b){draft.icon=b.dataset.icon;syncForm()}});
 $("f-colors").addEventListener("click",e=>{const b=e.target.closest("button");if(b){draft.color=b.dataset.color;syncForm()}});
 $("f-title").addEventListener("input",e=>{
   const el=e.target,v=el.value.replace(/(^|\s)(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase());
@@ -1768,7 +1791,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1797788930";
+const BUILD="1797807469";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
