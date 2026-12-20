@@ -1075,7 +1075,7 @@ function render(){
   renderManage();
   if(openId){const ev=findEv(openId);if(ev)renderDetail(ev);else closeDetail()}
   const first=act.find(a=>a.I.state==="today");
-  if(first&&!partied.has(first.ev.id+lastDay)&&!openId){partied.add(first.ev.id+lastDay);setTimeout(()=>celebrate(first.ev),500)}
+  if(first&&!partied.has(first.ev.id+lastDay)&&!openId){partied.add(first.ev.id+lastDay);setTimeout(()=>{celebrate(first.ev);fanfareSoon()},500)}
 }
 function rowHTML(ev,sub,action){
   const c=colorOf(ev);
@@ -1768,7 +1768,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1797010270";
+const BUILD="1797788930";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1861,7 +1861,10 @@ function celebrate(ev){
   })(t0);
 }
 let AC=null;
+let fanfareAt=0,fanfareArmed=false;
 function fanfare(){
+  if(Date.now()-fanfareAt<1800)return;/* one at a time */
+  fanfareAt=Date.now();
   try{
     AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
     [523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5].forEach((f,i)=>{
@@ -1870,6 +1873,21 @@ function fanfare(){
       o.connect(g).connect(AC.destination);o.start(t);o.stop(t+1);
     });
   }catch(e){}
+}
+/* Opening the app on the day itself. A phone will not let an app make a sound until the screen has been touched, so
+   the fanfare plays at once where that is allowed and otherwise at the first touch. A touch that only scrolls does not
+   count for the phone, so it keeps listening until the sound is really allowed. */
+function fanfareSoon(){
+  if(fanfareArmed)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+  if(AC.state==="running"){fanfare();return}
+  fanfareArmed=true;
+  const stop=()=>{fanfareArmed=false;["touchend","click","keydown"].forEach(t=>document.removeEventListener(t,go,true))};
+  const go=()=>{
+    try{const r=AC.resume();if(r&&r.then)r.then(()=>{if(fanfareArmed&&AC.state==="running"){stop();fanfare()}}).catch(()=>{})}catch(e){}
+    setTimeout(()=>{if(fanfareArmed&&AC.state==="running"){stop();fanfare()}},120);
+  };
+  ["touchend","click","keydown"].forEach(t=>document.addEventListener(t,go,true));
 }
 
 boot();
