@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone so it opens instantly and works offline.
 const C = "oc-shell-v1";
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png", "/fonts/bricolage-v10.woff2", "/fonts/instrument-v4.woff2"])).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {
@@ -23,7 +23,9 @@ self.addEventListener("fetch", (e) => {
       if (req.cache === "reload" || req.cache === "no-store") return fresh();
       const hit = await c.match(key);
       if (hit) {
-        if (!font) e.waitUntil(fresh().catch(() => {}));
+        // Font files never change (a new one gets a new name). Everything else is refreshed, but a few seconds later, so
+        // the phone is not downloading the whole app again while it is trying to open it.
+        if (!font && !u.pathname.startsWith("/fonts/")) e.waitUntil(new Promise((d) => setTimeout(d, 4000)).then(fresh).catch(() => {}));
         return hit;
       }
       return fresh();

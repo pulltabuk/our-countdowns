@@ -13,9 +13,18 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="/icon-180.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="preload" href="/fonts/bricolage-v10.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-v4.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* the two typefaces, kept on this site so they arrive with the page; the "ext" files are only fetched for rarer accented letters */
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:500;font-stretch:100%;font-display:swap;src:url(/fonts/bricolage-ext-v10.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:700;font-stretch:100%;font-display:swap;src:url(/fonts/bricolage-ext-v10.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:800;font-stretch:100%;font-display:swap;src:url(/fonts/bricolage-ext-v10.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:500;font-stretch:100%;font-display:swap;src:url(/fonts/bricolage-v10.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:700;font-stretch:100%;font-display:swap;src:url(/fonts/bricolage-v10.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:800;font-stretch:100%;font-display:swap;src:url(/fonts/bricolage-v10.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-stretch:100%;font-display:swap;src:url(/fonts/instrument-ext-v4.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-stretch:100%;font-display:swap;src:url(/fonts/instrument-v4.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Layout: a wall of colour-blocked posters. Size means nearness: the next date is a tall poster,
    special days go full width, the rest sit as half-width tiles. The numeral is the artwork. */
 :root{
@@ -554,6 +563,18 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   </div>
   <main class="wall" id="wall" aria-live="polite"></main>
 </div>
+<script>
+/* Opening the app: put up the list exactly as it was last drawn today, straight from the phone, before anything else
+   runs. The real list is then worked out and compared, and the screen is only redrawn if something has changed. */
+try{(function(){
+  var s=JSON.parse(localStorage.getItem("oc.snap")||"null"),n=new Date(),g=function(i){return document.getElementById(i)};
+  if(!s||!s.h||s.d!==n.getFullYear()+"-"+n.getMonth()+"-"+n.getDate()||!localStorage.getItem("oc.pass")||sessionStorage.getItem("oc.reopen"))return;
+  if(s.t){var p="color-mix(in srgb,"+s.t+" 72%,#000)";document.documentElement.style.background=document.body.style.background=g("sbar").style.background=p}
+  g("today-line").textContent=s.l;g("sort").value=s.s;g("show").value=s.w;g("tools").hidden=false;
+  if(s.w==="auto")g("wall").classList.add("noanim");
+  g("wall").innerHTML=s.h;window.ocSnap=s.h;
+})()}catch(e){}
+</script>
 
 <div class="sheet" id="gate" hidden>
   <form class="panel" id="gate-form" novalidate>
@@ -756,13 +777,17 @@ function info(ev,now,forced){
   else state="normal";
   return{days,state,t};
 }
+/* Dates in words. Making a formatter is slow, so each kind is made once and kept. It works from the calendar day alone,
+   so travelling to another time zone with the app open can never shift a date. */
+const DF={};
+function dfmt(d,o){if(isNaN(d))return"Invalid Date";const k=JSON.stringify(o);return(DF[k]||(DF[k]=new Intl.DateTimeFormat(undefined,Object.assign({timeZone:"UTC"},o)))).format(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))}
 function whenText(ev,t){
-  return ev.mode==="month"?t.toLocaleDateString(undefined,{month:"long",year:"numeric"})
-    :t.toLocaleDateString(undefined,{weekday:"long"})+" "+t.getDate()+" "+t.toLocaleDateString(undefined,{month:"long"})+" "+t.getFullYear();
+  return ev.mode==="month"?dfmt(t,{month:"long",year:"numeric"})
+    :dfmt(t,{weekday:"long"})+" "+t.getDate()+" "+dfmt(t,{month:"long"})+" "+t.getFullYear();
 }
 function words(ev,I){
   if(I.state==="today")return ev.mode==="month"
-    ?{num:I.t.toLocaleDateString(undefined,{month:"long"}),word:true,unit:"has arrived. Time for"}
+    ?{num:dfmt(I.t,{month:"long"}),word:true,unit:"has arrived. Time for"}
     :{num:"Today",word:true,unit:"is the day for"};
   if(I.state==="past")return{num:String(-I.days),word:false,unit:I.days===-1?"day since":"days since"};
   return{num:String(I.days),word:false,unit:I.days===1?"sleep until":"days until"};
@@ -956,13 +981,9 @@ function cardHTML(ev,fmt){
   const longest=Math.max(4,...String(ev.title||"").split(/\s+/).map(x=>x.length)),sideW=w.word?106:w.num.length>=4?16+w.num.length*25+(w.num.length-1)*3:w.num.length===3?112:92;
   let h='<button type="button" class="card '+fmt+(still?" still":"")+" s-"+I.state+'" style="--ad:'+(-gone)+'ms;--L:'+longest+";--sw:"+sideW+"px;"+styleOf(ev,I)+'" data-id="'+esc(ev.id)+'">';
   h+=posterHTML(ev,false);
-  const top='<span class="top">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+"</span>";
-  const num='<span class="num'+(w.word?" word":"")+'">'+esc(w.num)+"</span>";
-  const body='<span class="unit">'+w.unit+'</span><span class="ttl">'+esc(ev.title)+'</span><span class="when">'+esc(whenText(ev,I.t))+(ev.mode==="month"&&I.state!=="today"?" · counts to the 1st":"")+"</span>";
-  const extra=(I.state==="final"?pips(I.days):"")+(fmt==="hero"?'<span class="tick" data-tick="'+esc(ev.id)+'">'+tickText(I)+"</span>":"");
   const d4=!w.word&&w.num.length>=4?" d4":"";
-  h+='<span class="body">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+'<span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+'</span><span class="when">'+(ev.auto?AUTO+" "+(ev.pin==="mine"?PRIV+" ":""):ev.priv?PRIV+" ":"")+esc(ev.mode==="month"?whenText(ev,I.t):I.t.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(hasTime(ev)?", "+ev.time:""))+"</span>"+(I.state==="final"?pips(I.days):"")+"</span>";
-  const flaps=w.word?'<b class="w">'+esc(ev.mode==="month"?I.t.toLocaleDateString(undefined,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join("");
+  h+='<span class="body">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+'<span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+'</span><span class="when">'+(ev.auto?AUTO+" "+(ev.pin==="mine"?PRIV+" ":""):ev.priv?PRIV+" ":"")+esc(ev.mode==="month"?whenText(ev,I.t):dfmt(I.t,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(hasTime(ev)?", "+ev.time:""))+"</span>"+(I.state==="final"?pips(I.days):"")+"</span>";
+  const flaps=w.word?'<b class="w">'+esc(ev.mode==="month"?dfmt(I.t,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join("");
   h+='<span class="side"><span class="flap'+d4+'" aria-label="'+esc(w.num)+'">'+flaps+'</span><span class="unit">'+(I.state==="today"?"is here":I.state==="past"?(I.days===-1?"day ago":"days ago"):I.days===1?"sleep to go":"days to go")+"</span></span>";
   return h+"</button>";
 }
@@ -1061,17 +1082,38 @@ function sorted(){
   return{act,past};
 }
 
+/* The list on screen, and a copy kept on the phone for the next opening. The moment a card's flourish starts differs
+   from one drawing to the next, so it is evened out before comparing. */
+let wallHTML=window.ocSnap||null,snapTimer=0;
+const steady=h=>h.replace(/( class="card [a-z ]*?) still( s-)/g,"$1$2").replace(/style="--ad:-?\d+ms;/g,'style="--ad:600ms;');
+function drawWall(html){const n=steady(html);if(n===wallHTML)return;wallHTML=n;$("wall").innerHTML=html}
+function saveSnap(){
+  clearTimeout(snapTimer);
+  snapTimer=setTimeout(()=>{try{
+    if(pass&&wallHTML&&wallHTML.includes('data-id="'))localStorage.setItem("oc.snap",JSON.stringify({d:lastDay,h:wallHTML,t:homeTint,l:$("today-line").textContent,s:view.sort,w:view.show}));
+    else localStorage.removeItem("oc.snap");
+  }catch(e){try{localStorage.removeItem("oc.snap")}catch(x){}}},700);
+}
+/* The menu and the Memories page are only put together when they are on screen */
+let manStale=true,memStale=true;
+function drawMemories(past){
+  if($("memories").hidden){memStale=true;return}
+  memStale=false;past=past||sorted().past;
+  $("mem-rows").innerHTML=past.length?past.map(a=>'<div class="mrow">'+cardHTML(a.ev,"lrow")+(canWrite?'<button type="button" class="abin" data-memdel="'+esc(a.ev.id)+'" aria-label="Delete this memory">'+BINSVG+"</button>":"")+"</div>"
+      +(memArm===a.ev.id?'<div class="mconf"><span>Delete <b>'+esc(a.ev.title)+"</b> for good?"+(a.ev.priv?"":" It goes from both phones.")+'</span><button type="button" class="mini danger" data-memyes="'+esc(a.ev.id)+'">Delete</button><button type="button" class="mini ghost" data-memno>Keep</button></div>':"")).join("")
+    :'<div class="empty"><b>No memories yet</b><p>An event moves here the day after it happens.</p></div>';
+}
 function render(){
   const now=new Date();lastDay=dayKey(now);
-  $("today-line").textContent=now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+  $("today-line").textContent=dfmt(now,{weekday:"long",day:"numeric",month:"long"});
   autoEvs=autoList();
   const{act,past}=sorted(),wall=$("wall");
   $("tools").hidden=!loaded&&!act.length;
   let topEv=null;
   if(!act.length&&view.show!=="auto"){
-    wall.innerHTML=!loaded
+    drawWall(!loaded
       ?'<div class="empty"><b>Fetching your dates</b><p>Your countdowns will appear here in a moment.</p></div>'
-      :'<div class="empty"><b>Nothing to count down to yet</b><p>Add a trip, a birthday or a big day and it becomes a poster here, counting down for both of you.</p>'+(canWrite?'<button class="btn" type="button" data-add>Add your first date</button>':"")+"</div>";
+      :'<div class="empty"><b>Nothing to count down to yet</b><p>Add a trip, a birthday or a big day and it becomes a poster here, counting down for both of you.</p>'+(canWrite?'<button class="btn" type="button" data-add>Add your first date</button>':"")+"</div>");
   }else{
     let list=view.show==="auto"?autoEvs.map(ev=>({ev,I:info(ev,now)})).sort((a,b)=>a.I.days-b.I.days):view.show==="shared"?act.filter(a=>a.ev.auto?a.ev.pin==="shared":!a.ev.priv):view.show==="mine"?act.filter(a=>a.ev.auto?a.ev.pin==="mine":a.ev.priv):act;
     if(view.sort==="far")list=list.slice().reverse();
@@ -1080,17 +1122,15 @@ function render(){
     else if(view.sort==="az"||view.sort==="za"){list=list.slice().sort((a,b)=>String(a.ev.title).localeCompare(String(b.ev.title),undefined,{sensitivity:"base"}));if(view.sort==="za")list.reverse()}
     topEv=list.length?list[0].ev:null;
     wall.classList.toggle("noanim",view.show==="auto");
-    wall.innerHTML=list.length?list.map(a=>cardHTML(a.ev,a.ev.important?"lrow big":"lrow")).join("")
-      :'<div class="empty"><b>Nothing to show here</b><p>'+(view.show==="mine"?"You have no private events. Choose Everything to see the shared ones.":"Every event is private. Choose Everything to see them.")+"</p></div>";
+    drawWall(list.length?list.map(a=>cardHTML(a.ev,a.ev.important?"lrow big":"lrow")).join("")
+      :'<div class="empty"><b>Nothing to show here</b><p>'+(view.show==="mine"?"You have no private events. Choose Everything to see the shared ones.":"Every event is private. Choose Everything to see them.")+"</p></div>");
   }
   /* the bar across the top of the home page takes the colour of whichever event is first in the list */
   homeTint=topEv?colorOf(topEv).bg:"";if(!openId&&!$("app").hidden)setTint(homeTint);
   /* past events live on their own Memories page, opened from the menu */
   $("open-mem").hidden=!past.length;
   $("open-mem").innerHTML='<span class="av md">'+past.length+'</span><span class="rt"><b>Memories</b><span>'+(past.length===1?"1 past event":past.length+" past events")+'</span></span><span class="go">View</span>';
-  $("mem-rows").innerHTML=past.length?past.map(a=>'<div class="mrow">'+cardHTML(a.ev,"lrow")+(canWrite?'<button type="button" class="abin" data-memdel="'+esc(a.ev.id)+'" aria-label="Delete this memory">'+BINSVG+"</button>":"")+"</div>"
-      +(memArm===a.ev.id?'<div class="mconf"><span>Delete <b>'+esc(a.ev.title)+"</b> for good?"+(a.ev.priv?"":" It goes from both phones.")+'</span><button type="button" class="mini danger" data-memyes="'+esc(a.ev.id)+'">Delete</button><button type="button" class="mini ghost" data-memno>Keep</button></div>':"")).join("")
-    :'<div class="empty"><b>No memories yet</b><p>An event moves here the day after it happens.</p></div>';
+  drawMemories(past);saveSnap();
   $("quick-add").hidden=!canWrite;$("who-row").hidden=!!me||!pass||!loaded;
   renderManage();
   if(openId){const ev=findEv(openId);if(ev)renderDetail(ev);else closeDetail()}
@@ -1102,6 +1142,8 @@ function rowHTML(ev,sub,action){
   return'<button type="button" class="row" data-edit="'+esc(ev.id)+'"><span class="sw" style="--c:'+c.bg+'">'+esc(ev.icon)+'</span><span class="rt"><b>'+esc(ev.title)+"</b><span>"+esc(sub)+"</span></span>"+(action?'<span class="go">'+action+"</span>":"")+"</button>";
 }
 function renderManage(){
+  if($("manage").hidden){manStale=true;return}
+  manStale=false;
   $("admin-claim").hidden=hasAdmin;$("chg-open").hidden=!isAdmin;if(!isAdmin)$("chg-form").hidden=true;$("rc-form").hidden=!isAdmin;
   $("admin-note").textContent=isAdmin?"You are the administrator. Only this phone can change the passcode.":hasAdmin?"Only the administrator can change the passcode.":"No administrator yet. The administrator is the one phone allowed to change the passcode.";
   const mp=profiles[me];
@@ -1199,6 +1241,8 @@ function setTint(c){
   const m=document.createElement("meta");m.name="theme-color";m.content=c?page:"#211D38";document.head.appendChild(m);
 }
 function lock(){
+  if(manStale&&!$("manage").hidden)renderManage();
+  if(memStale&&!$("memories").hidden)drawMemories();
   const sheetOpen=!$("activity").hidden||!$("memories").hidden||!$("manage").hidden||!$("editor").hidden||!$("gate").hidden||!$("profile").hidden,open=!!openId||sheetOpen;
   if(open&&!wasOpen)homeY=window.scrollY;
   /* The gentle flourish on special-day cards: stopped while the list is away, and played once more on coming back
@@ -1365,16 +1409,21 @@ $("clear-examples").addEventListener("click",async()=>{
   for(const e of ex){try{await remove(e.id)}catch(err){}}
 });
 
-const MONTHS=Array.from({length:12},(_,i)=>new Date(2024,i,1).toLocaleDateString(undefined,{month:"long"}));
-$("f-month").innerHTML=MONTHS.map((m,i)=>'<option value="'+(i+1)+'">'+m+"</option>").join("");
-(function(){const y=new Date().getFullYear();let h="";for(let i=y-1;i<=y+20;i++)h+='<option value="'+i+'">'+i+"</option>";$("f-year").innerHTML=h})();
-$("f-icons").innerHTML='<button type="button" data-icon="" aria-pressed="false" style="font-size:.85rem;font-weight:700">None</button>'+ICONS.map(i=>'<button type="button" data-icon="'+i+'" aria-pressed="false" aria-label="Icon '+i+'">'+i+"</button>").join("");
-$("f-icons-all").innerHTML=MORE_ICONS.map(g=>'<span class="lab2">'+g[0]+'</span><div class="icons">'+g[1].map(i=>'<button type="button" data-icon="'+i+'" aria-pressed="false" aria-label="Icon '+i+'">'+i+"</button>").join("")+"</div>").join("");
+/* the choices in the form are filled in the first time it is opened, not while the app is starting */
+let formBuilt=false;
+function buildForm(){
+  if(formBuilt)return;formBuilt=true;
+  const MONTHS=Array.from({length:12},(_,i)=>new Date(2024,i,1).toLocaleDateString(undefined,{month:"long"}));
+  $("f-month").innerHTML=MONTHS.map((m,i)=>'<option value="'+(i+1)+'">'+m+"</option>").join("");
+  (function(){const y=new Date().getFullYear();let h="";for(let i=y-1;i<=y+20;i++)h+='<option value="'+i+'">'+i+"</option>";$("f-year").innerHTML=h})();
+  $("f-icons").innerHTML='<button type="button" data-icon="" aria-pressed="false" style="font-size:.85rem;font-weight:700">None</button>'+ICONS.map(i=>'<button type="button" data-icon="'+i+'" aria-pressed="false" aria-label="Icon '+i+'">'+i+"</button>").join("");
+  $("f-icons-all").innerHTML=MORE_ICONS.map(g=>'<span class="lab2">'+g[0]+'</span><div class="icons">'+g[1].map(i=>'<button type="button" data-icon="'+i+'" aria-pressed="false" aria-label="Icon '+i+'">'+i+"</button>").join("")+"</div>").join("");
+  $("f-transport").innerHTML=TRANSPORT.map(t=>'<button type="button" data-tr="'+t[0]+'" aria-pressed="false">'+t[1]+"</button>").join("");
+  $("f-colors").innerHTML=COLORS.map(c=>'<button type="button" data-color="'+c.id+'" style="--c:'+c.bg+';--ink:'+c.ink+'" aria-pressed="false" aria-label="'+c.id+'"></button>').join("");
+}
 function showMoreIcons(on){$("f-icons-all").hidden=!on;$("f-icons-more").textContent=on?"Fewer icons":"More icons";$("f-icons-more").setAttribute("aria-expanded",on)}
 $("f-icons-more").addEventListener("click",()=>showMoreIcons($("f-icons-all").hidden));
-$("f-transport").innerHTML=TRANSPORT.map(t=>'<button type="button" data-tr="'+t[0]+'" aria-pressed="false">'+t[1]+"</button>").join("");
 $("f-transport").addEventListener("click",e=>{const b=e.target.closest("button");if(b){draft.transport=b.dataset.tr;syncForm()}});
-$("f-colors").innerHTML=COLORS.map(c=>'<button type="button" data-color="'+c.id+'" style="--c:'+c.bg+';--ink:'+c.ink+'" aria-pressed="false" aria-label="'+c.id+'"></button>').join("");
 
 function syncForm(){
   $("f-mode-day").setAttribute("aria-pressed",draft.mode==="day");$("f-mode-month").setAttribute("aria-pressed",draft.mode==="month");
@@ -1400,6 +1449,7 @@ function syncForm(){
 }
 function openEditor(ev,from){
   if(!canWrite)return;
+  buildForm();
   back=from||null;history.pushState({oc:1},"");
   editing=ev?ev.id:null;const now=new Date(),pad=n=>String(n).padStart(2,"0");
   $("f-me-wrap").hidden=!!me||!!ev;$("f-myname").value="";
@@ -1429,15 +1479,16 @@ const CC="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH B
 const tagFlag=t=>String.fromCodePoint(0x1F3F4,...[...t].map(ch=>0xE0000+ch.charCodeAt(0)),0xE007F);
 const SUB={"GB-ENG":["England",tagFlag("gbeng")],"GB-SCT":["Scotland",tagFlag("gbsct")],"GB-WLS":["Wales",tagFlag("gbwls")]};
 const ALIAS={GB:"uk britain great britain united kingdom",US:"usa america united states",NL:"holland netherlands",AE:"uae dubai abu dhabi emirates",KR:"south korea",KP:"north korea",CZ:"czech republic czechia",TR:"turkey turkiye",CI:"ivory coast",CD:"congo drc",RU:"russia",VN:"vietnam",LA:"laos",SY:"syria",IR:"iran",TZ:"tanzania zanzibar",BO:"bolivia",VE:"venezuela",MD:"moldova",MK:"macedonia",CV:"cape verde",SZ:"swaziland eswatini",MM:"burma myanmar",TW:"taiwan",PS:"palestine",VA:"vatican",ES:"spain canaries tenerife majorca ibiza",GR:"greece crete",ID:"indonesia bali",IT:"italy sicily sardinia",PT:"portugal madeira algarve",FR:"france corsica",IE:"ireland eire",BA:"bosnia",HK:"hong kong",MO:"macau"};
-let regionNames=null;try{regionNames=new Intl.DisplayNames(["en-GB"],{type:"region"})}catch(e){}
+let regionNames;
 const okFlag=c=>typeof c==="string"&&(!!SUB[c]||CC.includes(c));
 const flagOf=c=>SUB[c]?SUB[c][1]:String.fromCodePoint(...[...c].map(ch=>0x1F1E6+ch.charCodeAt(0)-65));
-const countryName=c=>{if(SUB[c])return SUB[c][0];try{return(regionNames&&regionNames.of(c))||c}catch(e){return c}};
-const COUNTRIES=CC.concat(Object.keys(SUB)).map(c=>{const n=countryName(c);return{c,n,k:(n+" "+(ALIAS[c]||"")).toLowerCase()}}).sort((a,b)=>a.n.localeCompare(b.n));
+const countryName=c=>{if(SUB[c])return SUB[c][0];if(regionNames===undefined){try{regionNames=new Intl.DisplayNames(["en-GB"],{type:"region"})}catch(e){regionNames=null}}try{return(regionNames&&regionNames.of(c))||c}catch(e){return c}};
+let countryList=null;/* sorted once, when a country is first searched for */
+const countries=()=>countryList||(countryList=CC.concat(Object.keys(SUB)).map(c=>{const n=countryName(c);return{c,n,k:(n+" "+(ALIAS[c]||"")).toLowerCase()}}).sort((a,b)=>a.n.localeCompare(b.n)));
 const flagsOf=ev=>(Array.isArray(ev.flags)?ev.flags:[]).filter(okFlag).slice(0,3);
 function findCountries(q){
   q=q.trim().toLowerCase();if(q.length<2)return[];
-  const hit=COUNTRIES.filter(o=>o.k.includes(q)&&!((draft&&draft.flags)||[]).includes(o.c));
+  const hit=countries().filter(o=>o.k.includes(q)&&!((draft&&draft.flags)||[]).includes(o.c));
   const rank=o=>o.k.split(" ").includes(q)&&!o.n.toLowerCase().startsWith(q)?0:o.n.toLowerCase().startsWith(q)?1:2;
   return hit.sort((a,b)=>rank(a)-rank(b)||a.n.localeCompare(b.n)).slice(0,7);
 }
@@ -1791,7 +1842,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1797807469";
+const BUILD="1798018459";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1827,7 +1878,7 @@ async function checkUpdate(force){
 $("upd").addEventListener("click",()=>{if(pendingV){$("upd").textContent="Updating...";applyUpdate(pendingV,true)}});
 $("reload").addEventListener("click",()=>{$("reload").textContent="Checking";checkUpdate(true).then(()=>setTimeout(()=>location.reload(),600))});
 async function boot(){
-  checkUpdate();
+  setTimeout(checkUpdate,1500);/* looking for a new version can wait until the list is up */
   /* coming back to the app: a version fetched earlier is switched to now (instant, it is already on the phone) */
   document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(!(pendingV&&!updBusy()&&applyUpdate(pendingV)))checkUpdate()});
   setInterval(()=>{if(!document.hidden)checkUpdate()},30000);
@@ -1853,11 +1904,11 @@ async function boot(){
 
 /* ---------- ticking ---------- */
 setInterval(()=>{
-  const now=new Date();if(dayKey(now)!==lastDay){render();return}
+  const now=new Date();if(!lastDay)return;if(dayKey(now)!==lastDay){render();return}
   document.querySelectorAll("[data-live]").forEach(el=>{el.innerHTML=liveHTML(+el.dataset.live)});
   document.querySelectorAll("[data-tick]").forEach(el=>{const ev=events.find(e=>e.id===el.dataset.tick);if(ev)el.textContent=tickText(info(ev,now))});
 },1000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dayKey(new Date())!==lastDay)render()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&lastDay&&dayKey(new Date())!==lastDay)render()});
 
 /* ---------- celebration ---------- */
 let raf=0;
@@ -1913,7 +1964,9 @@ function fanfareSoon(){
   ["touchend","click","keydown"].forEach(t=>document.addEventListener(t,go,true));
 }
 
-boot();
+/* with the saved list already in place, let the phone show it first and then start up behind it */
+if(window.ocSnap){let started=false;const go=()=>{if(!started){started=true;boot()}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,150)}
+else boot();
 })();
 </script>
 </body>
