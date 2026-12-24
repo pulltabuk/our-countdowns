@@ -541,6 +541,8 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 }
 
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+/* the snow is painted well past the bottom edge: an iPhone can report its screen as shorter than it is until it is scrolled */
+.snowy #fx{height:calc(100% + 160px)}
 /* Christmas Day: room under the last item, so the settled snow never covers it */
 .snowy .app{padding-bottom:calc(48px + var(--snow))}
 .snowy .dwrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px + var(--snow))}
@@ -1852,7 +1854,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798142765";
+const BUILD="1798143090";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1969,8 +1971,13 @@ function flakeArt(star){
   return c;
 }
 function snowSize(){
-  const cv=$("fx"),r=cv.getBoundingClientRect(),W=Math.round(r.width||window.innerWidth),H=Math.round(r.height||window.innerHeight),k=Math.min(window.devicePixelRatio||1,2);
-  if(snow.W===W&&snow.H===H)return;
+  /* B is the bottom of the painted area, H is the floor the snow lies on. In a browser the floor is the bottom of the
+     page area, with solid snow carrying on beneath the browser's own buttons. In the home-screen app it is the true bottom
+     of the screen: right after opening, an iPhone reports the app as shorter than that by the height of the clock bar. */
+  const cv=$("fx"),r=cv.getBoundingClientRect(),W=Math.round(r.width||window.innerWidth),B=Math.round(r.height||window.innerHeight+160),k=Math.min(window.devicePixelRatio||1,2);
+  let H=B-160;
+  if((navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))&&$("sbar").offsetHeight>0&&W===screen.width)H=Math.min(B-20,Math.max(H,screen.height));
+  if(snow.W===W&&snow.H===H&&snow.B===B)return false;
   if(snow.W!==W){
     /* one column of snow every 3 units; each has its own final depth, so the top drifts gently around 1 cm */
     const n=Math.ceil(W/3)+1,old=snow.h,a=Math.random()*6,b=Math.random()*6;
@@ -1978,14 +1985,14 @@ function snowSize(){
     snow.h=Array.from({length:n},(_,i)=>old?old[Math.min(old.length-1,Math.round(i/(n-1)*(old.length-1)))]:0);
     snow.dots=Array.from({length:Math.round(W/8)},()=>[Math.random()*W,Math.random()*snow.cm*.85,.6+Math.random()*1.1]);
   }
-  snow.W=W;snow.H=H;cv.width=W*k;cv.height=H*k;cv.getContext("2d").setTransform(k,0,0,k,0,0);
+  snow.W=W;snow.H=H;snow.B=B;cv.width=W*k;cv.height=B*k;cv.getContext("2d").setTransform(k,0,0,k,0,0);return true;
 }
 function drawSnow(){
-  const{W,H,h,cm,flakes,art,dots}=snow,x=$("fx").getContext("2d");x.clearRect(0,0,W,H);
+  const{W,H,B,h,cm,flakes,art,dots}=snow,x=$("fx").getContext("2d");x.clearRect(0,0,W,B);
   for(const f of flakes){x.save();x.translate(f.x,f.y);if(f.star)x.rotate(f.r);x.globalAlpha=f.a;x.drawImage(art[f.star?1:0],-f.s,-f.s,f.s*2,f.s*2);x.restore()}
   if(snow.santa)drawSanta(x);/* before the snow, so hooves and runners sink in a little */
   if(Math.max(...h)<.4)return;
-  const heap=up=>{x.beginPath();x.moveTo(0,H+2);x.lineTo(0,H-h[0]-up);for(let i=1;i<h.length;i++)x.quadraticCurveTo((i-1)*3,H-h[i-1]-up,(i-.5)*3,H-(h[i-1]+h[i])/2-up);x.lineTo(W,H-h[h.length-1]-up);x.lineTo(W,H+2);x.closePath()};
+  const heap=up=>{x.beginPath();x.moveTo(0,B+2);x.lineTo(0,H-h[0]-up);for(let i=1;i<h.length;i++)x.quadraticCurveTo((i-1)*3,H-h[i-1]-up,(i-.5)*3,H-(h[i-1]+h[i])/2-up);x.lineTo(W,H-h[h.length-1]-up);x.lineTo(W,B+2);x.closePath()};
   heap(2);x.fillStyle="rgba(110,135,195,.4)";x.fill();
   const g=x.createLinearGradient(0,H-cm*1.15,0,H);g.addColorStop(0,"#fff");g.addColorStop(.45,"#F6F9FF");g.addColorStop(1,"#D9E4F8");heap(0);x.fillStyle=g;x.fill();
   x.fillStyle="rgba(150,172,222,.55)";for(const[dx,dy,r]of dots)if(h[Math.min(h.length-1,Math.round(dx/3))]>dy+5){x.beginPath();x.arc(dx,H-dy,r,0,7);x.fill()}
@@ -2000,6 +2007,7 @@ function snowfall(){
   const me=snow;let last=performance.now();
   (function frame(t){
     if(snow!==me)return;
+    if(!$("fx").hidden)snowSize();
     const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;const s=snow,n=s.h.length,H=s.H,W=s.W;s.T+=dt;
     if(s.T<s.end){s.due+=dt*30*Math.min(3,W/393)*Math.min(1,.35+s.T/3)*Math.min(1,(s.end-s.T)/4+.15);
       while(s.due>=1){s.due--;const star=Math.random()<.16,z=Math.random();
@@ -2167,7 +2175,12 @@ function drawSanta(x){
   const n=pt(T[0],35.8,-53.6),gl=(6.5+Math.sin(S.hoof*.9))*T[0].k,g=x.createRadialGradient(n[0],n[1],0,n[0],n[1],gl*1.7);g.addColorStop(0,"rgba(255,60,50,.75)");g.addColorStop(1,"rgba(255,60,50,0)");x.fillStyle=g;x.beginPath();x.arc(n[0],n[1],gl*1.7,0,7);x.fill();
   x.fillStyle="#F0202C";x.beginPath();x.arc(n[0],n[1],3.2*T[0].k,0,7);x.fill();x.fillStyle="#fff";x.beginPath();x.arc(n[0]-.8*T[0].k,n[1]-1*T[0].k,.9*T[0].k,0,7);x.fill();
 }
-window.addEventListener("resize",()=>{if(snow&&!$("fx").hidden){snowSize();drawSnow()}});
+/* keep the snow on the floor whenever the phone changes its mind about the size of the screen, even once it has settled */
+let refitDue=false;
+function refitSnow(){if(!snow||refitDue)return;refitDue=true;requestAnimationFrame(()=>{refitDue=false;if(snow&&!$("fx").hidden&&snowSize())drawSnow()})}
+["resize","scroll","orientationchange","pageshow"].forEach(t=>window.addEventListener(t,refitSnow,{passive:true}));
+if(window.visualViewport)visualViewport.addEventListener("resize",refitSnow);
+document.addEventListener("visibilitychange",refitSnow);
 let AC=null;
 let fanfareAt=0,fanfareArmed=false;
 function fanfare(){
