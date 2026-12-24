@@ -541,6 +541,9 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 }
 
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
+/* Christmas Day: room under the last item, so the settled snow never covers it */
+.snowy .app{padding-bottom:calc(48px + var(--snow))}
+.snowy .dwrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px + var(--snow))}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1104,7 +1107,7 @@ function drawMemories(past){
     :'<div class="empty"><b>No memories yet</b><p>An event moves here the day after it happens.</p></div>';
 }
 function render(){
-  const now=new Date();lastDay=dayKey(now);
+  const now=new Date();if(lastDay&&lastDay!==dayKey(now))thaw();lastDay=dayKey(now);
   $("today-line").textContent=dfmt(now,{weekday:"long",day:"numeric",month:"long"});
   autoEvs=autoList();
   const{act,past}=sorted(),wall=$("wall");
@@ -1135,7 +1138,9 @@ function render(){
   renderManage();
   if(openId){const ev=findEv(openId);if(ev)renderDetail(ev);else closeDetail()}
   const first=act.find(a=>a.I.state==="today");
-  if(first&&!partied.has(first.ev.id+lastDay)&&!openId){partied.add(first.ev.id+lastDay);setTimeout(()=>{celebrate(first.ev);fanfareSoon()},500)}
+  /* on Christmas Day it always snows, whether or not Christmas is in the list */
+  const xm=xmasDay(now),party=xm?(first||(loaded&&pass)?"xmas":""):first?first.ev.id:"";
+  if(party&&!partied.has(party+lastDay)&&!openId){partied.add(party+lastDay);setTimeout(()=>{if(xm)snowfall();else celebrate(first.ev);fanfareSoon()},500)}
 }
 function rowHTML(ev,sub,action){
   const c=colorOf(ev);
@@ -1220,7 +1225,7 @@ function renderDetail(ev){
   const tn1=$("t-new");if(tn1){if(typed)tn1.value=typed;if(foc){tn1.focus({preventScroll:true});try{tn1.setSelectionRange(caret,caret)}catch(e){}}}
 }
 function openDetail(id){const ev=findEv(id);if(!ev)return;setTint(colorOf(ev).bg);history.pushState({oc:1},"");openId=id;pv=null;$("detail").hidden=false;$("detail").scrollTop=0;lock();renderDetail(ev);
-  if(info(ev,new Date()).state==="today"){partied.add(id+lastDay);celebrate(ev);fanfare()}}
+  if(info(ev,new Date()).state==="today"){partied.add(id+lastDay);if(xmasDay(new Date()))partied.add("xmas"+lastDay);celebrate(ev);fanfare()}}
 function closeDetail(){claimNew=false;remOpen=null;openId=null;pv=null;$("detail").hidden=true;$("detail").innerHTML="";lock()}
 /* Screens sit in the normal page flow (no fixed overlays), so every button can be scrolled to. */
 let homeY=0,wasOpen=false,wasEvent=false,tintNow=null,homeTint="";
@@ -1251,6 +1256,9 @@ function lock(){
   else if(!open&&wasOpen&&wasEvent)flourish(350);
   if(open)wasEvent=!!openId;
   $("app").hidden=open;$("detail").hidden=!openId||sheetOpen;
+  /* settled snow stays on the list and event pages, but is kept off the menu and forms */
+  $("fx").hidden=!!snow&&sheetOpen&&$("gate").hidden;
+  if(snow&&!$("fx").hidden){snowSize();drawSnow()}
   // the event page is one solid colour edge to edge, including behind the phone's status bar
   const dev=openId&&!sheetOpen?findEv(openId):null;
   setTint(dev?colorOf(dev).bg:open?"":homeTint);
@@ -1842,7 +1850,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798018459";
+const BUILD="1798141791";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1890,6 +1898,8 @@ async function boot(){
     if(ro&&findEv(ro)){openDetail(ro);homeY=sy}
   }catch(e){}
   actBadge();setTint(openId||$("app").hidden?"":homeTint);
+  /* a way to see the Christmas snow on a phone before the day: open the address with ?snow on the end */
+  try{if(new URL(location.href).searchParams.has("snow"))setTimeout(snowfall,700)}catch(e){}
   try{const u=new URL(location.href),o=u.searchParams.get("open");if(o){wantOpen=o;history.replaceState(null,"","/")}}catch(e){}
   if(pass)sync(!!wantOpen).then(()=>{if(wantOpen)goTapped(wantOpen,true);else checkTapped()});
   else{
@@ -1913,6 +1923,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&lastDay&&
 /* ---------- celebration ---------- */
 let raf=0;
 function celebrate(ev){
+  if(isXmas(ev)){snowfall();return}
+  thaw();
   if(reduced)return;
   const cv=$("fx"),ctx=cv.getContext("2d"),dpr=Math.min(window.devicePixelRatio||1,2),W=window.innerWidth,H=window.innerHeight,c=colorOf(ev);
   cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -1934,6 +1946,79 @@ function celebrate(ev){
     if(alive&&el<6400)raf=requestAnimationFrame(frame);else ctx.clearRect(0,0,W,H);
   })(t0);
 }
+/* ---------- Christmas Day: snow instead of confetti ----------
+   Flakes fall for about twenty seconds and pile up where they land, into a layer 1 cm deep across the bottom of the
+   screen. The layer then stays put (and costs the battery nothing) until the app is closed or the day is over. */
+const xmasDay=d=>d.getMonth()===11&&d.getDate()===25;
+const isXmas=ev=>ev.mode!=="month"&&+ev.m===12&&+ev.d===25;
+/* a real centimetre: iPhone screens have about 60 (or on the smaller-screened models 64) units to the centimetre, a computer about 38 */
+const CM=()=>!window.matchMedia||!matchMedia("(pointer:coarse)").matches?38:(window.devicePixelRatio||1)>=3?60:64;
+let snow=null;
+function thaw(){
+  if(!snow)return;cancelAnimationFrame(raf);const cv=$("fx");cv.getContext("2d").clearRect(0,0,cv.width,cv.height);cv.hidden=false;
+  snow=null;document.body.classList.remove("snowy");
+}
+/* flakes are drawn once and stamped; a faint blue edge keeps white snow visible on the pale page */
+function flakeArt(star){
+  const c=document.createElement("canvas"),x=c.getContext("2d"),S=64;c.width=c.height=S;x.translate(S/2,S/2);
+  if(!star){const g=x.createRadialGradient(0,0,0,0,0,S/2);g.addColorStop(0,"#fff");g.addColorStop(.58,"#fff");g.addColorStop(.74,"rgba(150,170,220,.75)");g.addColorStop(1,"rgba(150,170,220,0)");x.fillStyle=g;x.fillRect(-S/2,-S/2,S,S);return c}
+  x.lineCap="round";
+  [["rgba(120,145,205,.8)",9],["#fff",5]].forEach(([col,w])=>{x.strokeStyle=col;x.lineWidth=w;for(let i=0;i<6;i++){x.save();x.rotate(i*Math.PI/3);x.beginPath();x.moveTo(0,0);x.lineTo(0,-26);x.moveTo(-8,-22);x.lineTo(0,-14);x.lineTo(8,-22);x.stroke();x.restore()}});
+  return c;
+}
+function snowSize(){
+  const cv=$("fx"),r=cv.getBoundingClientRect(),W=Math.round(r.width||window.innerWidth),H=Math.round(r.height||window.innerHeight),k=Math.min(window.devicePixelRatio||1,2);
+  if(snow.W===W&&snow.H===H)return;
+  if(snow.W!==W){
+    /* one column of snow every 3 units; each has its own final depth, so the top drifts gently around 1 cm */
+    const n=Math.ceil(W/3)+1,old=snow.h,a=Math.random()*6,b=Math.random()*6;
+    snow.goal=Array.from({length:n},(_,i)=>snow.cm*(1+.09*Math.sin(i*3/62+a)+.05*Math.sin(i*3/23+b)));
+    snow.h=Array.from({length:n},(_,i)=>old?old[Math.min(old.length-1,Math.round(i/(n-1)*(old.length-1)))]:0);
+    snow.dots=Array.from({length:Math.round(W/8)},()=>[Math.random()*W,Math.random()*snow.cm*.85,.6+Math.random()*1.1]);
+  }
+  snow.W=W;snow.H=H;cv.width=W*k;cv.height=H*k;cv.getContext("2d").setTransform(k,0,0,k,0,0);
+}
+function drawSnow(){
+  const{W,H,h,cm,flakes,art,dots}=snow,x=$("fx").getContext("2d");x.clearRect(0,0,W,H);
+  for(const f of flakes){x.save();x.translate(f.x,f.y);if(f.star)x.rotate(f.r);x.globalAlpha=f.a;x.drawImage(art[f.star?1:0],-f.s,-f.s,f.s*2,f.s*2);x.restore()}
+  if(Math.max(...h)<.4)return;
+  const heap=up=>{x.beginPath();x.moveTo(0,H+2);x.lineTo(0,H-h[0]-up);for(let i=1;i<h.length;i++)x.quadraticCurveTo((i-1)*3,H-h[i-1]-up,(i-.5)*3,H-(h[i-1]+h[i])/2-up);x.lineTo(W,H-h[h.length-1]-up);x.lineTo(W,H+2);x.closePath()};
+  heap(2);x.fillStyle="rgba(110,135,195,.4)";x.fill();
+  const g=x.createLinearGradient(0,H-cm*1.15,0,H);g.addColorStop(0,"#fff");g.addColorStop(.45,"#F6F9FF");g.addColorStop(1,"#D9E4F8");heap(0);x.fillStyle=g;x.fill();
+  x.fillStyle="rgba(150,172,222,.55)";for(const[dx,dy,r]of dots)if(h[Math.min(h.length-1,Math.round(dx/3))]>dy+5){x.beginPath();x.arc(dx,H-dy,r,0,7);x.fill()}
+}
+function snowfall(){
+  cancelAnimationFrame(raf);
+  if(!snow){snow={cm:CM(),flakes:[],h:null,T:0,end:0,due:0,art:[flakeArt(0),flakeArt(1)]};document.body.style.setProperty("--snow",snow.cm+"px");document.body.classList.add("snowy")}
+  snowSize();
+  if(reduced){snow.h=snow.goal.slice();drawSnow();return}/* no movement wanted: just the settled layer */
+  /* celebrating again adds a fresh flurry on top of what has already settled */
+  snow.end=snow.T+(snow.full?9:21);
+  const me=snow;let last=performance.now();
+  (function frame(t){
+    if(snow!==me)return;
+    const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;const s=snow,n=s.h.length,H=s.H,W=s.W;s.T+=dt;
+    if(s.T<s.end){s.due+=dt*30*Math.min(3,W/393)*Math.min(1,.35+s.T/3)*Math.min(1,(s.end-s.T)/4+.15);
+      while(s.due>=1){s.due--;const star=Math.random()<.16,z=Math.random();
+        s.flakes.push({x:Math.random()*(W+60)-30,y:-14,star,s:star?6+z*5:2.6+z*4.6,vy:star?80+z*50:95+z*120,sway:10+Math.random()*24,w:.7+Math.random()*1.3,p:Math.random()*6.3,r:Math.random()*6.3,vr:(Math.random()-.5)*1.6,a:.8+z*.2})}}
+    const keep=[];
+    for(const f of s.flakes){
+      f.y+=f.vy*dt;f.p+=f.w*dt;f.x+=(Math.cos(f.p)*f.sway+6)*dt;f.r+=f.vr*dt;
+      const c=Math.round(f.x/3),in_=c>=0&&c<n;
+      if(f.y<H-(in_?s.h[c]:0)){keep.push(f);continue}
+      /* landed: a small soft mound, less and less as the layer nears its full depth */
+      if(in_)for(let i=Math.max(0,c-9);i<=Math.min(n-1,c+9);i++)s.h[i]+=f.s*1.15*Math.exp(-((i-c)*(i-c))/22)*Math.max(0,1-s.h[i]/s.goal[i]);
+    }
+    s.flakes=keep;
+    /* mounds slump into each other, and the last of the layer evens itself out */
+    const o=s.h.slice(),sl=Math.min(.24,dt*5),ev=s.T>13?Math.min(1,dt*Math.min(1,(s.T-13)/4)*.9):0;
+    for(let i=0;i<n;i++){const l=o[Math.max(0,i-1)],r=o[Math.min(n-1,i+1)];s.h[i]=o[i]+(l+r-2*o[i])*sl+(s.goal[i]-o[i])*ev}
+    drawSnow();
+    if(s.T<s.end||s.flakes.length)raf=requestAnimationFrame(frame);
+    else{s.full=true;s.h=s.goal.slice();drawSnow()}
+  })(last);
+}
+window.addEventListener("resize",()=>{if(snow&&!$("fx").hidden){snowSize();drawSnow()}});
 let AC=null;
 let fanfareAt=0,fanfareArmed=false;
 function fanfare(){
