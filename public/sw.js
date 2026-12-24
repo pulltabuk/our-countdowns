@@ -3,7 +3,27 @@ const C = "oc-shell-v1";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png", "/fonts/bricolage-v10.woff2", "/fonts/instrument-v4.woff2"])).then(() => self.skipWaiting()));
 });
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      await self.clients.claim();
+      // Christmas Day only: a phone still showing an older copy of the app is switched to the new one by itself, so nobody
+      // has to tap anything to see the snow. Newer copies answer the question below and are left alone.
+      const d = new Date();
+      if (d.getMonth() !== 11 || d.getDate() !== 25) return;
+      for (const w of await self.clients.matchAll({ type: "window" })) {
+        const answered = await new Promise((done) => {
+          const ch = new MessageChannel();
+          ch.port1.onmessage = () => done(true);
+          setTimeout(() => done(false), 500);
+          w.postMessage({ snowReady: true }, [ch.port2]);
+        });
+        // not waited for: the page cannot load until this has finished
+        if (!answered) w.navigate(w.url).catch(() => {});
+      }
+    })(),
+  ),
+);
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;

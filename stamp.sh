@@ -5,4 +5,6 @@ v=$(date +%s)
 sed -i "s/^const BUILD=\"[0-9A-Z_]*\";\$/const BUILD=\"$v\";/" public/index.html
 n=$(grep -c "^const BUILD=\"$v\";\$" public/index.html)
 [ "$n" = "1" ] || { echo "stamp failed: expected exactly one BUILD line, found $n" >&2; exit 1; }
-printf '{"v":"%s"}\n' "$v" > public/version.json
+# For a quiet release, give the moment it may be announced: ./stamp.sh 2026-12-25T00:00:00Z
+if [ -n "$1" ]; then printf '{"v":"%s","from":"%s"}\n' "$v" "$1" > public/version.json
+else printf '{"v":"%s"}\n' "$v" > public/version.json; fi

@@ -1411,7 +1411,7 @@ async function checkTapped(){
   try{if(!("caches" in window))return;const c=await caches.open("oc-shell-v1"),r=await c.match("/__tapped");if(!r)return;
     const d=await r.json();await c.delete("/__tapped");if(d&&Date.now()-d.t<120000){wantOpen=d.id||"activity";await sync(true);goTapped(wantOpen,true)}}catch(e){}
 }
-if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.tapped)checkTapped()});
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.tapped)checkTapped();if(e.data&&e.data.snowReady&&e.ports[0])e.ports[0].postMessage(1)});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkTapped()});
 $("quick-add").addEventListener("click",()=>openEditor(null));
 $("manage-add").addEventListener("click",()=>openEditor(null,"manage"));
@@ -1854,7 +1854,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798143090";
+const BUILD="1798143430";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
