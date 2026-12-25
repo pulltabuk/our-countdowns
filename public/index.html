@@ -542,6 +542,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
 /* the snow is painted well past the bottom edge: an iPhone can report its screen as shorter than it is until it is scrolled */
+#fill{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 .snowy #fx{height:calc(100% + 160px)}
 /* Christmas Day: room under the last item, so the settled snow never covers it */
 .snowy .app{padding-bottom:112px}
@@ -572,7 +573,11 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 <script>
 /* Opening the app: put up the top of the list straight from the phone, before anything else runs. It was made ready the
    last time the app was open, for that day and each of the six after it. The rest of the list is added a moment later,
-   and what is showing is only redrawn if something has changed. */
+   and what is showing is only redrawn if something has changed.
+   An iPhone shows nothing at all until a page has more than 200 letters laid out (or has finished loading, typefaces and
+   all), and only pauses to show it if that happened before the next script. So the list is laid out here, on purpose, and
+   a short list is topped up with letters nobody sees. ocT notes the time of each step, for the line in the menu. */
+window.ocT={a:performance.now()};
 try{(function(){
   var s=JSON.parse(localStorage.getItem("oc.snap")||"null"),n=new Date(),g=function(i){return document.getElementById(i)};
   var d=s&&s.days&&s.days[n.getFullYear()+"-"+n.getMonth()+"-"+n.getDate()];
@@ -580,7 +585,9 @@ try{(function(){
   if(d.t){var p="color-mix(in srgb,"+d.t+" 72%,#000)";document.documentElement.style.background=document.body.style.background=g("sbar").style.background=p}
   g("today-line").textContent=d.l;g("sort").value=s.s;g("show").value=s.w;g("tools").hidden=false;
   if(s.w==="auto")g("wall").classList.add("noanim");
-  g("wall").innerHTML=d.h;window.ocSnap=d.h;
+  g("wall").innerHTML=d.h;window.ocSnap=d.h;ocT.b=performance.now();
+  var f=document.createElement("div");f.id="fill";f.setAttribute("aria-hidden","true");f.textContent=Array(241).join("0");document.body.appendChild(f);
+  ocT.h=document.body.offsetHeight;ocT.c=performance.now();
 })()}catch(e){}
 </script>
 
@@ -630,6 +637,7 @@ try{(function(){
     <div class="rows" id="manage-rows"></div>
     <div class="acts"><button class="btn ghost" type="button" id="clear-examples" hidden>Remove the examples</button><button class="btn" type="button" id="invite">Invite your partner</button><button class="btn ghost" type="button" id="show-pass">Show the passcode</button><button class="btn ghost" type="button" id="reload">Check for updates</button></div>
     <p class="hint" id="ver"></p>
+    <p class="hint" id="speed"></p>
     <div class="pass" id="pass-box" hidden></div>
     <div class="acts"><button class="btn ghost" type="button" id="notif">Turn on notifications</button></div>
     <p class="hint" id="notif-note">Get a notification on this phone, and a red number on the app's icon, when your partner adds or changes a shared event.</p>
@@ -725,7 +733,8 @@ try{(function(){
 
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script>
+<!-- The app itself. Kept asleep (the browser does not run this type) until the list is on screen; woken at the very end. -->
+<script type="text/plain" id="code">
 (function(){
 "use strict";
 const COLORS=[
@@ -1879,10 +1888,23 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798183851";
+const BUILD="1798192392";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
+/* How long the last few openings took on this phone, in thousandths of a second. Kept on the phone and shown in the menu. */
+function noteSpeed(){
+  try{
+    const T=window.ocT,n=performance.getEntriesByType("navigation")[0]||{},p=performance.getEntriesByName("first-contentful-paint")[0],r=x=>Math.round(x||0);
+    const one={s:r(p?p.startTime:T.d),w:n.workerStart?r(n.responseStart-n.workerStart):0,g:r(n.responseStart),l:r(T.a),m:r((T.b||T.a)-T.a),y:r((T.c||T.a)-(T.b||T.a)),e:r(T.e),k:window.ocSnap?1:0,q:n.workerFinalRouterSource||n.workerFinalSourceType||""};
+    let a=[];try{a=JSON.parse(localStorage.getItem("oc.speed")||"[]")||[]}catch(e){}
+    a.unshift(one);a=a.slice(0,5);localStorage.setItem("oc.speed",JSON.stringify(a));drawSpeed(a);
+  }catch(e){}
+}
+function drawSpeed(a){
+  const e=$("speed"),sec=x=>(x/1000).toFixed(2);if(!e||!a.length)return;const o=a[0];
+  e.textContent="Opening times: "+a.map(x=>sec(x.s)).join(", ")+" seconds. Last one: page "+o.g+(o.w?" (helper "+o.w+")":"")+(o.q?" "+o.q:"")+", read "+o.l+"+"+o.m+", layout "+o.y+", shown "+o.s+", ready "+o.e+(o.k?"":", no saved list")+".";
+}
 function updNote(m){const e=$("ver");if(e)e.textContent="This version: "+buildLabel(BUILD)+". "+m}
 /* Updates never interrupt opening the app. A newer version is fetched quietly into the phone's saved copy; it is then
    used the next time the app is opened, or straight away if the person taps the "new version" bar. */
@@ -2240,9 +2262,21 @@ function fanfareSoon(){
   ["touchend","click","keydown"].forEach(t=>document.addEventListener(t,go,true));
 }
 
-/* with the saved list already in place, let the phone show it first and then start up behind it */
-if(window.ocSnap){let started=false;const go=()=>{if(!started){started=true;if(xmasDay(new Date())&&!/[?&](open|snow|santa)/.test(location.search))openingSnow();boot()}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,150)}
-else boot();
+/* the list is on screen by now (or there was none saved) */
+{const f=$("fill");if(f)f.remove()}
+if(window.ocSnap&&xmasDay(new Date())&&!/[?&](open|snow|santa)/.test(location.search))openingSnow();
+boot();window.ocUp=true;ocT.e=performance.now();
+setTimeout(noteSpeed,3000);
+})();
+</script>
+<script>
+/* wake the app: straight after the list has been shown, or at once if there is no saved list */
+(function(){
+  var on=false;
+  function go(){if(on)return;on=true;ocT.d=performance.now();var s=document.createElement("script");s.textContent=document.getElementById("code").textContent;document.body.appendChild(s)}
+  if(window.ocSnap){requestAnimationFrame(function(){setTimeout(go,0)});setTimeout(go,200)}else go();
+  /* if the saved copy of the app is ever damaged, replace it, so the next opening works */
+  setTimeout(function(){if(!window.ocUp&&window.caches)fetch("/index.html?fresh=mend",{cache:"no-store"}).then(function(r){if(r.ok)return r.text().then(function(t){return caches.open("oc-shell-v1").then(function(c){return c.put("/",new Response(t,{headers:{"content-type":"text/html; charset=utf-8"}}))})})}).catch(function(){})},8000);
 })();
 </script>
 </body>

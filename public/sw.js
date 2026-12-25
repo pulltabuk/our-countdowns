@@ -1,7 +1,37 @@
 // Keeps a copy of the app on the phone so it opens instantly and works offline.
 const C = "oc-shell-v1";
+const KEEP = ["/", "/manifest.webmanifest", "/icon-180.png", "/fonts/bricolage-v10.woff2", "/fonts/instrument-v4.woff2"];
+
+// What is kept is only the file and its type. The server's other headers (Vary above all) can stop a phone from
+// recognising its own copy when it opens the app straight from it.
+const plain = async (r) => (r.type === "opaque" ? r : new Response(await r.blob(), { headers: { "content-type": r.headers.get("content-type") || "" } }));
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/manifest.webmanifest", "/icon-180.png", "/fonts/bricolage-v10.woff2", "/fonts/instrument-v4.woff2"])).then(() => self.skipWaiting()));
+  // Newer phones (iOS 27 on) can be told where things are, so they need not start this helper first: the app and its
+  // typefaces come straight from the kept copy, and live data straight from the internet. Others ignore this.
+  if (e.addRoutes) {
+    const kept = (pathname) => ({ condition: { requestMethod: "GET", urlPattern: { pathname, search: "" } }, source: { cacheName: C } });
+    const live = (pathname) => ({ condition: { urlPattern: { pathname } }, source: "network" });
+    try {
+      e.waitUntil(
+        Promise.resolve(e.addRoutes([kept("/"), kept("/fonts/bricolage-v10.woff2"), kept("/fonts/instrument-v4.woff2"), live("/api/*"), live("/version.json"), live("/index.html")])).catch(() => {}),
+      );
+    } catch (x) {}
+  }
+  e.waitUntil(
+    caches
+      .open(C)
+      .then((c) =>
+        Promise.all(
+          KEEP.map(async (u) => {
+            const r = await fetch(u, { cache: u.startsWith("/fonts/") ? "default" : "no-cache" });
+            if (!r.ok) throw new Error(u);
+            await c.put(u, await plain(r));
+          }),
+        ),
+      )
+      .then(() => self.skipWaiting()),
+  );
 });
 self.addEventListener("activate", (e) =>
   e.waitUntil(
@@ -37,7 +67,10 @@ self.addEventListener("fetch", (e) => {
     caches.open(C).then(async (c) => {
       const fresh = () =>
         fetch(req).then((r) => {
-          if (r.ok || r.type === "opaque") c.put(key, r.clone());
+          if (r.ok || r.type === "opaque") {
+            const copy = r.clone();
+            e.waitUntil(plain(copy).then((x) => c.put(key, x)).catch(() => {}));
+          }
           return r;
         });
       if (req.cache === "reload" || req.cache === "no-store") return fresh();
