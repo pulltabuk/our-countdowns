@@ -544,9 +544,9 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 /* the snow is painted well past the bottom edge: an iPhone can report its screen as shorter than it is until it is scrolled */
 .snowy #fx{height:calc(100% + 160px)}
 /* Christmas Day: room under the last item, so the settled snow never covers it */
-.snowy .app{padding-bottom:calc(48px + var(--snow))}
-.snowy .dwrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px + var(--snow))}
-.snowy.santa .dwrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px + var(--snow) + min(130px,28vw))}
+.snowy .app{padding-bottom:112px}
+.snowy .dwrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+.snowy.santa .dwrap{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px + min(130px,28vw))}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -570,15 +570,17 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   <main class="wall" id="wall" aria-live="polite"></main>
 </div>
 <script>
-/* Opening the app: put up the list exactly as it was last drawn today, straight from the phone, before anything else
-   runs. The real list is then worked out and compared, and the screen is only redrawn if something has changed. */
+/* Opening the app: put up the top of the list straight from the phone, before anything else runs. It was made ready the
+   last time the app was open, for that day and each of the six after it. The rest of the list is added a moment later,
+   and what is showing is only redrawn if something has changed. */
 try{(function(){
   var s=JSON.parse(localStorage.getItem("oc.snap")||"null"),n=new Date(),g=function(i){return document.getElementById(i)};
-  if(!s||!s.h||s.d!==n.getFullYear()+"-"+n.getMonth()+"-"+n.getDate()||!localStorage.getItem("oc.pass")||sessionStorage.getItem("oc.reopen"))return;
-  if(s.t){var p="color-mix(in srgb,"+s.t+" 72%,#000)";document.documentElement.style.background=document.body.style.background=g("sbar").style.background=p}
-  g("today-line").textContent=s.l;g("sort").value=s.s;g("show").value=s.w;g("tools").hidden=false;
+  var d=s&&s.days&&s.days[n.getFullYear()+"-"+n.getMonth()+"-"+n.getDate()];
+  if(!d||!d.h||!localStorage.getItem("oc.pass")||sessionStorage.getItem("oc.reopen"))return;
+  if(d.t){var p="color-mix(in srgb,"+d.t+" 72%,#000)";document.documentElement.style.background=document.body.style.background=g("sbar").style.background=p}
+  g("today-line").textContent=d.l;g("sort").value=s.s;g("show").value=s.w;g("tools").hidden=false;
   if(s.w==="auto")g("wall").classList.add("noanim");
-  g("wall").innerHTML=s.h;window.ocSnap=s.h;
+  g("wall").innerHTML=d.h;window.ocSnap=d.h;
 })()}catch(e){}
 </script>
 
@@ -762,6 +764,8 @@ let events=[],col=null,loaded=false,canWrite=true,openId=null,pv=null,editing=nu
 function readCache(){try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
 function writeCache(){try{localStorage.setItem(KEY,JSON.stringify(events))}catch(e){}}
 const colorOf=ev=>COLORS.find(c=>c.id===ev.color)||COLORS[0];
+/* normally the real time; set for a moment while the list for a coming day is being made ready */
+let clock=0;const nowD=()=>clock?new Date(clock):new Date();
 const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
 const dayKey=d=>d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate();
 
@@ -981,8 +985,8 @@ const SCENE_COLOR={city:"cobalt",beach:"marigold",mountains:"jade",ski:"sky",sea
 
 const moved=new Map();
 function cardHTML(ev,fmt){
-  const I=info(ev,new Date()),w=words(ev,I),tag=tagText(I);
-  const seenKey=ev.id+I.state;if(I.state!=="normal"&&!moved.has(seenKey))moved.set(seenKey,Date.now()+600);
+  const I=info(ev,nowD()),w=words(ev,I),tag=tagText(I);
+  const seenKey=ev.id+I.state;if(!clock&&I.state!=="normal"&&!moved.has(seenKey))moved.set(seenKey,Date.now()+600);
   const t0m=moved.get(seenKey),gone=t0m?Date.now()-t0m:0,still=gone>3200;
   const longest=Math.max(4,...String(ev.title||"").split(/\s+/).map(x=>x.length)),sideW=w.word?106:w.num.length>=4?16+w.num.length*25+(w.num.length-1)*3:w.num.length===3?112:92;
   let h='<button type="button" class="card '+fmt+(still?" still":"")+" s-"+I.state+'" style="--ad:'+(-gone)+'ms;--L:'+longest+";--sw:"+sideW+"px;"+styleOf(ev,I)+'" data-id="'+esc(ev.id)+'">';
@@ -1039,7 +1043,7 @@ function setPins(list){if(!Array.isArray(list))return;myPins=list.filter(x=>type
 function mkAuto(id,title,d,pv,kind,look){const o=autoOv[id]||{};
   return{id,auto:true,kind,pin:o.pin?"shared":myPins.includes(id)?"mine":"",title,mode:"day",y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),icon:"icon" in o?String(o.icon||""):look.icon,color:o.color||look.color,scene:o.scene||look.scene,important:!!o.important,todo:Array.isArray(o.todo)?o.todo:[],prevT:pv.getTime()}}
 function autoList(){
-  const today=sod(new Date()),out=[],by={};
+  const today=sod(nowD()),out=[],by={};
   (hol.length?hol:bankFallback(today.getFullYear())).forEach(e=>{if(e&&e.title&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||""))(by[e.title]=by[e.title]||[]).push(e)});
   Object.keys(by).forEach(t=>{
     const ds=by[t].map(e=>({d:new Date(+e.date.slice(0,4),+e.date.slice(5,7)-1,+e.date.slice(8,10)),sub:/substitute/i.test(e.notes||"")})).sort((a,b)=>a.d-b.d);
@@ -1079,7 +1083,7 @@ $("sort").value=view.sort;$("show").value=view.show;
 const expiredEv=(ev,now)=>!ev.repeat&&new Date(ev.y,(ev.m||1)-1+18,(ev.mode==="month"?new Date(ev.y,ev.m||1,0).getDate():ev.d||1)+1)<now;
 let memArm=null;
 function sorted(){
-  const now=new Date(),act=[],past=[];
+  const now=nowD(),act=[],past=[];
   events.forEach(ev=>{if(!ev||!ev.title||!ev.y)return;const I=info(ev,now);if(I.state!=="past")act.push({ev,I});else if(!expiredEv(ev,now))past.push({ev,I})});
   /* automatic dates that have been added to a list sit among the events */
   autoEvs.forEach(ev=>{if(ev.pin)act.push({ev,I:info(ev,now)})});
@@ -1092,14 +1096,39 @@ function sorted(){
    from one drawing to the next, so it is evened out before comparing. */
 let wallHTML=window.ocSnap||null,snapTimer=0;
 const steady=h=>h.replace(/( class="card [a-z ]*?) still( s-)/g,"$1$2").replace(/style="--ad:-?\d+ms;/g,'style="--ad:600ms;');
-function drawWall(html){const n=steady(html);if(n===wallHTML)return;wallHTML=n;$("wall").innerHTML=html}
-function saveSnap(){
-  clearTimeout(snapTimer);
-  snapTimer=setTimeout(()=>{try{
-    if(pass&&wallHTML&&wallHTML.includes('data-id="'))localStorage.setItem("oc.snap",JSON.stringify({d:lastDay,h:wallHTML,t:homeTint,l:$("today-line").textContent,s:view.sort,w:view.show}));
-    else localStorage.removeItem("oc.snap");
-  }catch(e){try{localStorage.removeItem("oc.snap")}catch(x){}}},700);
+function drawWall(html){
+  const n=steady(html);if(n===wallHTML)return;
+  /* the top of the list is already up from the phone's copy: just add the rest beneath it */
+  if(wallHTML&&wallHTML===window.ocSnap&&n.startsWith(wallHTML))$("wall").insertAdjacentHTML("beforeend",n.slice(wallHTML.length));
+  else $("wall").innerHTML=html;
+  wallHTML=n;
 }
+/* the events the list shows, in the chosen order */
+function listNow(act,now){
+  let list=view.show==="auto"?autoEvs.map(ev=>({ev,I:info(ev,now)})).sort((a,b)=>a.I.days-b.I.days):view.show==="shared"?act.filter(a=>a.ev.auto?a.ev.pin==="shared":!a.ev.priv):view.show==="mine"?act.filter(a=>a.ev.auto?a.ev.pin==="mine":a.ev.priv):act;
+  if(view.sort==="far")list=list.slice().reverse();
+  else if(view.sort==="upd"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.updatedAt||b.ev.createdAt||0)-(a.ev.updatedAt||a.ev.createdAt||0));
+  else if(view.sort==="new"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.createdAt||0)-(a.ev.createdAt||0));
+  else if(view.sort==="az"||view.sort==="za"){list=list.slice().sort((a,b)=>String(a.ev.title).localeCompare(String(b.ev.title),undefined,{sensitivity:"base"}));if(view.sort==="za")list.reverse()}
+  return list;
+}
+const cardOf=a=>cardHTML(a.ev,a.ev.important?"lrow big":"lrow"),lineOf=now=>dfmt(now,{weekday:"long",day:"numeric",month:"long"});
+let snapKept="",onScreen=8;
+function keepSnap(){
+  snapTimer=0;
+  try{
+    if(!pass||!wallHTML||!wallHTML.includes('data-id="')){localStorage.removeItem("oc.snap");snapKept="";return}
+    if(!$("app").hidden)onScreen=Math.max(4,[...$("wall").querySelectorAll(".card")].filter(c=>c.getBoundingClientRect().top+window.scrollY<window.innerHeight+40).length);
+    const days={},t=new Date(),keep=autoEvs;
+    try{for(let i=0;i<7;i++){
+      clock=i?new Date(t.getFullYear(),t.getMonth(),t.getDate()+i,12).getTime():0;const now=nowD();autoEvs=autoList();
+      const list=listNow(sorted().act,now);if(list.length)days[dayKey(now)]={h:steady(list.slice(0,onScreen).map(cardOf).join("")),t:colorOf(list[0].ev).bg,l:lineOf(now)};
+    }}finally{clock=0;autoEvs=keep}
+    const out=JSON.stringify({days,s:view.sort,w:view.show});if(out!==snapKept){localStorage.setItem("oc.snap",out);snapKept=out}
+  }catch(e){try{localStorage.removeItem("oc.snap")}catch(x){}}
+}
+function saveSnap(){clearTimeout(snapTimer);snapTimer=setTimeout(keepSnap,1200)}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&snapTimer){clearTimeout(snapTimer);keepSnap()}});
 /* The menu and the Memories page are only put together when they are on screen */
 let manStale=true,memStale=true;
 function drawMemories(past){
@@ -1111,7 +1140,7 @@ function drawMemories(past){
 }
 function render(){
   const now=new Date();if(lastDay&&lastDay!==dayKey(now))thaw();lastDay=dayKey(now);
-  $("today-line").textContent=dfmt(now,{weekday:"long",day:"numeric",month:"long"});
+  $("today-line").textContent=lineOf(now);
   autoEvs=autoList();
   const{act,past}=sorted(),wall=$("wall");
   $("tools").hidden=!loaded&&!act.length;
@@ -1121,14 +1150,10 @@ function render(){
       ?'<div class="empty"><b>Fetching your dates</b><p>Your countdowns will appear here in a moment.</p></div>'
       :'<div class="empty"><b>Nothing to count down to yet</b><p>Add a trip, a birthday or a big day and it becomes a poster here, counting down for both of you.</p>'+(canWrite?'<button class="btn" type="button" data-add>Add your first date</button>':"")+"</div>");
   }else{
-    let list=view.show==="auto"?autoEvs.map(ev=>({ev,I:info(ev,now)})).sort((a,b)=>a.I.days-b.I.days):view.show==="shared"?act.filter(a=>a.ev.auto?a.ev.pin==="shared":!a.ev.priv):view.show==="mine"?act.filter(a=>a.ev.auto?a.ev.pin==="mine":a.ev.priv):act;
-    if(view.sort==="far")list=list.slice().reverse();
-    else if(view.sort==="upd"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.updatedAt||b.ev.createdAt||0)-(a.ev.updatedAt||a.ev.createdAt||0));
-    else if(view.sort==="new"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.createdAt||0)-(a.ev.createdAt||0));
-    else if(view.sort==="az"||view.sort==="za"){list=list.slice().sort((a,b)=>String(a.ev.title).localeCompare(String(b.ev.title),undefined,{sensitivity:"base"}));if(view.sort==="za")list.reverse()}
+    const list=listNow(act,now);
     topEv=list.length?list[0].ev:null;
     wall.classList.toggle("noanim",view.show==="auto");
-    drawWall(list.length?list.map(a=>cardHTML(a.ev,a.ev.important?"lrow big":"lrow")).join("")
+    drawWall(list.length?list.map(cardOf).join("")
       :'<div class="empty"><b>Nothing to show here</b><p>'+(view.show==="mine"?"You have no private events. Choose Everything to see the shared ones.":"Every event is private. Choose Everything to see them.")+"</p></div>");
   }
   /* the bar across the top of the home page takes the colour of whichever event is first in the list */
@@ -1143,7 +1168,7 @@ function render(){
   const first=act.find(a=>a.I.state==="today");
   /* on Christmas Day it always snows, whether or not Christmas is in the list */
   const xm=xmasDay(now),party=xm?(first||(loaded&&pass)?"xmas":""):first?first.ev.id:"";
-  if(party&&!partied.has(party+lastDay)&&!openId){partied.add(party+lastDay);setTimeout(()=>{if(xm)snowfall();else celebrate(first.ev);fanfareSoon()},500)}
+  if(party&&!partied.has(party+lastDay)&&!openId){if(xm)openingSnow();else{partied.add(party+lastDay);setTimeout(()=>{celebrate(first.ev);fanfareSoon()},500)}}
 }
 function rowHTML(ev,sub,action){
   const c=colorOf(ev);
@@ -1854,7 +1879,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798143430";
+const BUILD="1798183851";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1958,6 +1983,7 @@ const isXmas=ev=>ev.mode!=="month"&&+ev.m===12&&+ev.d===25;
 /* a real centimetre: iPhone screens have about 60 (or on the smaller-screened models 64) units to the centimetre, a computer about 38 */
 const CM=()=>!window.matchMedia||!matchMedia("(pointer:coarse)").matches?38:(window.devicePixelRatio||1)>=3?60:64;
 let snow=null;
+const asApp=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
 function thaw(){
   if(!snow)return;cancelAnimationFrame(raf);const cv=$("fx");cv.getContext("2d").clearRect(0,0,cv.width,cv.height);cv.hidden=false;
   snow=null;document.body.classList.remove("snowy","santa");
@@ -1976,7 +2002,7 @@ function snowSize(){
      of the screen: right after opening, an iPhone reports the app as shorter than that by the height of the clock bar. */
   const cv=$("fx"),r=cv.getBoundingClientRect(),W=Math.round(r.width||window.innerWidth),B=Math.round(r.height||window.innerHeight+160),k=Math.min(window.devicePixelRatio||1,2);
   let H=B-160;
-  if((navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))&&$("sbar").offsetHeight>0&&W===screen.width)H=Math.min(B-20,Math.max(H,screen.height));
+  if(asApp&&$("sbar").offsetHeight>0&&W===screen.width)H=Math.min(B-20,Math.max(H,screen.height));
   if(snow.W===W&&snow.H===H&&snow.B===B)return false;
   if(snow.W!==W){
     /* one column of snow every 3 units; each has its own final depth, so the top drifts gently around 1 cm */
@@ -1989,7 +2015,7 @@ function snowSize(){
 }
 function drawSnow(){
   const{W,H,B,h,cm,flakes,art,dots}=snow,x=$("fx").getContext("2d");x.clearRect(0,0,W,B);
-  for(const f of flakes){x.save();x.translate(f.x,f.y);if(f.star)x.rotate(f.r);x.globalAlpha=f.a;x.drawImage(art[f.star?1:0],-f.s,-f.s,f.s*2,f.s*2);x.restore()}
+  for(const f of flakes){x.save();x.translate(f.x,f.y);if(f.star)x.rotate(f.r);x.globalAlpha=f.a*Math.min(1,.55+snow.T*3);x.drawImage(art[f.star?1:0],-f.s,-f.s,f.s*2,f.s*2);x.restore()}
   if(snow.santa)drawSanta(x);/* before the snow, so hooves and runners sink in a little */
   if(Math.max(...h)<.4)return;
   const heap=up=>{x.beginPath();x.moveTo(0,B+2);x.lineTo(0,H-h[0]-up);for(let i=1;i<h.length;i++)x.quadraticCurveTo((i-1)*3,H-h[i-1]-up,(i-.5)*3,H-(h[i-1]+h[i])/2-up);x.lineTo(W,H-h[h.length-1]-up);x.lineTo(W,B+2);x.closePath()};
@@ -1997,21 +2023,24 @@ function drawSnow(){
   const g=x.createLinearGradient(0,H-cm*1.15,0,H);g.addColorStop(0,"#fff");g.addColorStop(.45,"#F6F9FF");g.addColorStop(1,"#D9E4F8");heap(0);x.fillStyle=g;x.fill();
   x.fillStyle="rgba(150,172,222,.55)";for(const[dx,dy,r]of dots)if(h[Math.min(h.length-1,Math.round(dx/3))]>dy+5){x.beginPath();x.arc(dx,H-dy,r,0,7);x.fill()}
 }
+/* on opening the app on the day: no waiting, the snow is there with the list */
+function openingSnow(){partied.add("xmas"+dayKey(new Date()));snowfall();setTimeout(fanfareSoon,500)}
+function flake(y){const star=Math.random()<.16,z=Math.random();return{x:Math.random()*(snow.W+60)-30,y,star,s:star?6+z*5:2.6+z*4.6,vy:star?80+z*50:95+z*120,sway:10+Math.random()*24,w:.7+Math.random()*1.3,p:Math.random()*6.3,r:Math.random()*6.3,vr:(Math.random()-.5)*1.6,a:.8+z*.2}}
 function snowfall(){
-  cancelAnimationFrame(raf);
-  if(!snow){snow={cm:CM(),flakes:[],h:null,T:0,end:0,due:0,art:[flakeArt(0),flakeArt(1)]};document.body.style.setProperty("--snow",snow.cm+"px");document.body.classList.add("snowy")}
+  cancelAnimationFrame(raf);const fresh=!snow;
+  if(!snow){snow={cm:CM(),flakes:[],h:null,T:0,end:0,due:0,art:[flakeArt(0),flakeArt(1)]};document.body.classList.add("snowy")}
   snowSize();
   if(reduced){snow.h=snow.goal.slice();drawSnow();return}/* no movement wanted: just the settled layer */
   /* celebrating again adds a fresh flurry on top of what has already settled */
   snow.end=snow.T+(snow.full?9:21);
-  const me=snow;let last=performance.now();
+  const me=snow;let last=performance.now(),turn=0;
+  if(fresh){for(let i=Math.round(70*Math.min(3,snow.W/393)*snow.H/852);i>0;i--)snow.flakes.push(flake(-14+Math.random()*(snow.H-10)))}
   (function frame(t){
     if(snow!==me)return;
-    if(!$("fx").hidden)snowSize();
+    if(++turn%20===0&&!$("fx").hidden)snowSize();
     const dt=Math.max(0,Math.min(.05,(t-last)/1000));last=t;const s=snow,n=s.h.length,H=s.H,W=s.W;s.T+=dt;
-    if(s.T<s.end){s.due+=dt*30*Math.min(3,W/393)*Math.min(1,.35+s.T/3)*Math.min(1,(s.end-s.T)/4+.15);
-      while(s.due>=1){s.due--;const star=Math.random()<.16,z=Math.random();
-        s.flakes.push({x:Math.random()*(W+60)-30,y:-14,star,s:star?6+z*5:2.6+z*4.6,vy:star?80+z*50:95+z*120,sway:10+Math.random()*24,w:.7+Math.random()*1.3,p:Math.random()*6.3,r:Math.random()*6.3,vr:(Math.random()-.5)*1.6,a:.8+z*.2})}}
+    if(s.T<s.end){s.due+=dt*30*Math.min(3,W/393)*Math.min(1,(s.end-s.T)/4+.15);
+      while(s.due>=1){s.due--;s.flakes.push(flake(-14))}}
     const keep=[];
     for(const f of s.flakes){
       f.y+=f.vy*dt;f.p+=f.w*dt;f.x+=(Math.cos(f.p)*f.sway+6)*dt;f.r+=f.vr*dt;
@@ -2022,7 +2051,7 @@ function snowfall(){
     }
     s.flakes=keep;
     /* mounds slump into each other, and the last of the layer evens itself out */
-    const o=s.h.slice(),sl=Math.min(.24,dt*5),ev=s.T>13?Math.min(1,dt*Math.min(1,(s.T-13)/4)*.9):0;
+    const o=s.h.slice(),sl=Math.min(.24,dt*5),ev=s.T>10?Math.min(1,dt*Math.min(1,(s.T-10)/4)*.9):0;
     for(let i=0;i<n;i++){const l=o[Math.max(0,i-1)],r=o[Math.min(n-1,i+1)];s.h[i]=o[i]+(l+r-2*o[i])*sl+(s.goal[i]-o[i])*ev}
     if(s.santa)moveSanta(dt);
     if(s.T>=s.end&&!s.flakes.length&&!s.full){s.full=true;s.h=s.goal.slice()}
@@ -2212,7 +2241,7 @@ function fanfareSoon(){
 }
 
 /* with the saved list already in place, let the phone show it first and then start up behind it */
-if(window.ocSnap){let started=false;const go=()=>{if(!started){started=true;boot()}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,150)}
+if(window.ocSnap){let started=false;const go=()=>{if(!started){started=true;if(xmasDay(new Date())&&!/[?&](open|snow|santa)/.test(location.search))openingSnow();boot()}};requestAnimationFrame(()=>setTimeout(go,0));setTimeout(go,150)}
 else boot();
 })();
 </script>
