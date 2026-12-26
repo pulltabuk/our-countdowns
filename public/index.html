@@ -542,6 +542,49 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
 /* the snow is painted well past the bottom edge: an iPhone can report its screen as shorter than it is until it is scrolled */
+/* the moving picture on the day. Every movement ends at the drawn position, so a phone set to reduce motion shows the arrival.
+   --dl is how far into the film the page was drawn. */
+.film{--dl:0s;--T:15s;--ez:cubic-bezier(.3,.34,.5,1);border-radius:22px;overflow:hidden;box-shadow:0 0 0 5px #FFF1D0,0 16px 34px -14px rgba(0,0,0,.6);background:#4A4E9E;margin:2px 5px}
+.film svg{display:block;width:100%;height:auto;font-family:var(--display);font-weight:800;text-anchor:middle}
+.film .go{animation:fgo var(--T) var(--ez) var(--dl) backwards}
+.film .roll,.film .wave,.film .hrt,.film .mv{transform-box:fill-box;transform-origin:center}
+.film .roll{animation:froll var(--T) var(--ez) var(--dl) backwards}
+.film .sun{transform:translateY(60px);animation:fsun var(--T) linear var(--dl) backwards}
+.film .dusk{animation:fin calc(var(--T)*.62) ease-in calc(var(--T)*.3 + var(--dl)) backwards}
+.film .half{opacity:.34}
+.film .car{animation:fcar 1.5s ease-out var(--dl) backwards}
+.film .bump{animation:fbump .32s ease-in-out var(--dl) 44 alternate}
+.film .nod{animation:fbump .8s ease-in-out var(--dl) 18 alternate}
+.film .puff{opacity:0;animation:fpuff .6s linear calc(var(--w) + var(--dl)) 23}
+.film .beam{opacity:.55;animation:fin 4s ease-in calc(3s + var(--dl)) backwards}
+.film .door{transform-box:fill-box;transform-origin:left;transform:scaleX(.16);animation:fdoor .6s ease-in-out calc(var(--T) - .7s + var(--dl)) backwards}
+.film .who{animation:fin .4s ease calc(var(--T) - .5s + var(--dl)) backwards}
+.film .wave{transform-origin:0% 100%;animation:fwave .38s ease-in-out infinite alternate}
+.film .hello{transform-box:fill-box;transform-origin:center;animation:fhello .7s cubic-bezier(.3,1.7,.5,1) calc(var(--T) + .1s + var(--dl)) backwards}
+.film .hrt{animation:fhrt 2.4s ease-out calc(var(--T) + var(--w) + var(--dl)) infinite both}
+.film .smoke{opacity:.35;transform-box:fill-box;animation:fsmoke 3.3s ease-out calc(var(--w) + var(--dl)) infinite}
+.film .tw{animation:ftw 1.4s ease-in-out calc(var(--w) + var(--dl)) infinite alternate}
+.film .mv{animation:fmv var(--t) linear calc(var(--w) + var(--dl)) infinite both}
+.film .mv.back{animation-timing-function:ease-in-out;animation-direction:alternate}
+.film .mv.once{animation-timing-function:ease-out;animation-iteration-count:1;transform:translate(var(--tx),var(--ty)) rotate(var(--tr)) scale(var(--ts));opacity:var(--tf)}
+@keyframes fgo{from{transform:translateX(var(--go))}}
+@keyframes froll{from{transform:rotate(-7830deg)}}
+@keyframes fsun{from{transform:translateY(-50px)}}
+@keyframes fin{from{opacity:0}}
+@keyframes fcar{from{transform:translateX(-190px)}}
+@keyframes fbump{to{transform:translateY(-1.3px)}}
+@keyframes fpuff{from{opacity:.6;transform:none}to{opacity:0;transform:translate(-16px,-5px)}}
+@keyframes fdoor{from{transform:none}}
+@keyframes fwave{from{transform:rotate(-16deg)}to{transform:rotate(22deg)}}
+@keyframes fhello{from{transform:scale(.3);opacity:0}}
+@keyframes fhrt{from{transform:translateY(6px) scale(.4);opacity:0}25%{opacity:1}to{transform:translateY(-58px) scale(1.25);opacity:0}}
+@keyframes fsmoke{from{transform:none;opacity:.5}to{transform:translate(9px,-30px) scale(2.2);opacity:0}}
+@keyframes ftw{from{opacity:.25}to{opacity:1}}
+@keyframes fmv{from{transform:translate(var(--fx),var(--fy));opacity:1}to{transform:translate(var(--tx),var(--ty)) rotate(var(--tr)) scale(var(--ts));opacity:var(--tf)}}
+.filmbox{display:flex;flex-direction:column;gap:12px;background:var(--field);border-radius:18px;padding:16px}
+.filmbox .lab small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
+.filmbox .seg{background:var(--surface)}.filmbox .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.filmbox .film{margin:5px}
 #fill{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 .snowy #fx{height:calc(100% + 160px)}
 /* Christmas Day: room under the last item, so the settled snow never covers it */
@@ -705,6 +748,19 @@ try{(function(){
         <p class="hint" id="f-art-note"></p>
         <button type="button" class="mini ghost" id="f-art-clear" hidden>Remove my picture</button>
       </div></div>
+    <div class="filmbox" id="f-day-box" data-own hidden>
+      <div class="fld"><span class="lab">On the day<small>Only you see these choices. Your partner just sees the result on the day.</small></span></div>
+      <div class="fld"><label for="f-film">Moving picture on the event page</label>
+        <select class="inp" id="f-film"><option value="auto">Suggest one from the name</option><option value="none">No moving picture</option><option value="drive">Driving home</option><option value="own">Describe my own</option></select></div>
+      <div class="fld" id="f-film-home" hidden><label for="f-film-place">Where is home?</label><input class="inp" id="f-film-place" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Town or village"></div>
+      <div class="fld" id="f-film-own" hidden><label for="f-film-text">What should it show?</label><textarea class="inp" id="f-film-text" rows="3" maxlength="200" placeholder="e.g. a train arriving at a snowy station and two people hugging"></textarea>
+        <button type="button" class="mini" id="f-film-make">Make it</button></div>
+      <p class="hint" id="f-film-note"></p>
+      <div id="f-film-pv"></div>
+      <button type="button" class="mini ghost" id="f-film-play">Preview</button>
+      <div class="fld"><span class="lab">Confetti on the day?</span>
+        <div class="seg"><button type="button" id="f-conf-yes" aria-pressed="true">Yes</button><button type="button" id="f-conf-no" aria-pressed="false">No</button></div></div>
+    </div>
     <div class="fld" data-own><span class="lab">How are you getting there?</span><div class="tr" id="f-transport"></div></div>
     <div class="fld" data-own><span class="lab">Who can see this?</span>
       <div class="seg"><button type="button" id="f-vis-all" aria-pressed="true">Both of us</button><button type="button" id="f-vis-me" aria-pressed="false">Only me</button></div>
@@ -930,9 +986,9 @@ const ART_SHAPES={g:{allow:["transform","opacity"],need:[]},path:{allow:["class"
   ellipse:{allow:["class","cx","cy","rx","ry","opacity","transform"],need:["rx","ry"]},
   polygon:{allow:["class","points","opacity","transform"],need:["points"]}};
 const artSeen=new Map();
-function safeArt(raw){
+function safeArt(raw,film){
   if(!raw||typeof raw!=="string")return"";
-  if(artSeen.has(raw))return artSeen.get(raw);
+  const memo=(film?"f":"p")+raw,most=film?12000:9000;if(artSeen.has(memo))return artSeen.get(memo);
   const src=raw.slice(0,40000),tagRe=/<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z_:][-a-zA-Z0-9_:.]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)\s*>/g,open=[];
   let out="",shapes=0,m;
   while((m=tagRe.exec(src))){
@@ -942,20 +998,131 @@ function safeArt(raw){
     const got={},attrRe=/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;let a;
     while((a=attrRe.exec(m[3]))){
       const name=a[1].toLowerCase(),value=(a[2]!=null?a[2]:a[3]||"").replace(/\s+/g," ").trim();
-      if(got.hasOwnProperty(name)||!spec.allow.includes(name))continue;
+      if(got.hasOwnProperty(name))continue;
+      if(film&&(tag==="g"?MOVES.hasOwnProperty(name):name==="fill")){if((tag==="g"?MOVES[name]:FILM_FILL).test(value))got[name]=value;continue}
+      if(!spec.allow.includes(name)||(film&&name==="class"))continue;
       if(name==="class"?ART_CLASSES.includes(value):ART_CHECK[name].test(value))got[name]=value;
     }
     const attrs=Object.keys(got).map(k=>" "+k+'="'+got[k]+'"').join("");
-    if(tag==="g"){if(m[4])continue;const keep=open.length<4&&out.length+attrs.length+8<9000;open.push(keep);if(keep)out+="<g"+attrs+">";continue}
+    if(tag==="g"){if(m[4])continue;const keep=open.length<4&&out.length+attrs.length+8<most;open.push(keep);if(keep)out+="<g"+attrs+">";continue}
     if(spec.need.some(n=>!got.hasOwnProperty(n)))continue;
-    const piece="<"+tag+(got.class?"":' class="mi"')+attrs+"/>";
-    if(shapes>=140||out.length+piece.length+open.length*4>9000)break;
+    const piece="<"+tag+(got.class||got.fill?"":film?' fill="#2A2F55"':' class="mi"')+attrs+"/>";
+    if(shapes>=(film?180:140)||out.length+piece.length+open.length*4>most)break;
     out+=piece;shapes++;
   }
   while(open.length)if(open.pop())out+="</g>";
   const res=shapes?out:"";
   if(artSeen.size>60)artSeen.clear();
-  artSeen.set(raw,res);return res;
+  artSeen.set(memo,res);return res;
+}
+/* ---------- the day itself: a moving picture on the event's page ----------
+   ev.film says which one: "drive" (the drive home, below), "own" (made from the person's words), "none", or nothing at
+   all, when one is suggested from the event's name. Only the administrator's phone is offered the choice, and only its
+   choice is kept by the server. ev.noconf switches off the confetti. */
+/* towns with a different name in Welsh, for the sign at the edge of town */
+const CYMRU={Neath:"Castell-nedd",Swansea:"Abertawe",Cardiff:"Caerdydd",Newport:"Casnewydd",Bridgend:"Pen-y-bont",Barry:"Y Barri",Brecon:"Aberhonddu",Cardigan:"Aberteifi",Carmarthen:"Caerfyrddin",Caerphilly:"Caerffili",Tenby:"Dinbych-y-pysgod",Wrexham:"Wrecsam",Abergavenny:"Y Fenni",Monmouth:"Trefynwy",Holyhead:"Caergybi",Cowbridge:"Y Bont-faen",Mumbles:"Y Mwmbwls",Ammanford:"Rhydaman",Haverfordwest:"Hwlffordd",Chepstow:"Cas-gwent",Mold:"Yr Wyddgrug",Pembroke:"Penfro","Merthyr Tydfil":"Merthyr Tudful","Port Talbot":"",Llanelli:"",Pontypridd:"",Porthcawl:"",Pontardawe:"",Aberystwyth:"",Caernarfon:"",Llandudno:"",Aberdare:"Aberdâr"};
+const HOMEWARD=/\b(coming|driving|drives?|heading|going|travell?ing|way|back)\s+home\b|\bhome\s?coming\b/i;
+/* the town for the signs: what was typed, or a town found in the event's own place or name */
+function homeTown(ev){
+  const typed=String(ev.film&&ev.film.place||"").trim(),all=[typed,ev.loc,ev.addr,ev.title].filter(Boolean).join(" , ");
+  const known=Object.keys(CYMRU).find(t=>new RegExp("(^|[^\\p{L}])"+t+"($|[^\\p{L}])","iu").test(typed||all))||"";
+  return{town:typed.replace(/\s*,.*$/,"")||known,cy:known?CYMRU[known]||known:"",wales:!!known||/\b(wales|cymru)\b/i.test(all)};
+}
+function filmOf(ev){
+  const f=ev.film;if(f&&f.k==="none")return"";if(f&&f.k==="drive")return"drive";if(f&&f.k==="own"&&safeFilm(f.art))return"own";
+  return!ev.auto&&HOMEWARD.test(ev.title||"")&&(!ev.transport||ev.transport==="car")?"drive":"";
+}
+const DRIVE=15;/* seconds from setting off to arriving */
+let filmNo=0;
+function driveHome(ev){
+  const n="fm"+(++filmNo),{town,cy,wales}=homeTown(ev),L=2000,place=town||"Home",mon=new Date(ev.y||2000,(ev.m||1)-1,ev.d||1).getMonth();
+  const T=(x,y,size,s,fill,w,more)=>'<text x="'+x+'" y="'+y+'" font-size="'+Math.min(size,w/(Math.max(3,s.length)*.6)).toFixed(1)+'" fill="'+fill+'"'+(more||"")+">"+esc(s)+"</text>";
+  /* rolling ground: a line of hills long enough for its share of the journey */
+  const hills=(far,y,a,b,seed)=>{let d="M"+(-L*far-20)+" 260";for(let x=-L*far-20;x<=400;x+=16)d+="L"+x.toFixed(0)+" "+(y-a*(.5+.5*Math.sin(x/(47+seed*9)+seed))-b*(.5+.5*Math.sin(x/(23+seed*4)+seed*2.3))).toFixed(1);return d+"L400 260z"};
+  const go=far=>' class="go" style="--go:'+(L*far)+'px"';
+  const post=(x,h,lift,inner)=>'<g transform="translate('+x+',186)"><rect x="18" y="-'+h+'" width="4" height="'+h+'" fill="#59607A"/><rect x="100" y="-'+h+'" width="4" height="'+h+'" fill="#59607A"/><g transform="translate(0,'+(-lift)+')">'+inner+"</g></g>";
+  const sheep=(x,y,k)=>'<g transform="translate('+x+","+y+") scale("+k+')"><rect x="-6" y="3" width="2" height="6" fill="#2B2B3A"/><rect x="4" y="3" width="2" height="6" fill="#2B2B3A"/><ellipse rx="10" ry="6.5" fill="#FBF7EE"/><circle cx="-6" cy="-3" r="4" fill="#FBF7EE"/><circle cx="5" cy="-4" r="4" fill="#FBF7EE"/><ellipse cx="11" cy="-2" rx="4" ry="3.2" fill="#2B2B3A"/></g>';
+  const tree=(x,k)=>'<g transform="translate('+x+",187) scale("+k+')"><rect x="-2.5" y="-20" width="5" height="21" fill="#3B2A2A"/><circle cx="0" cy="-34" r="16" fill="#1F4A3C"/><circle cx="-11" cy="-25" r="11" fill="#23543F"/><circle cx="11" cy="-26" r="12" fill="#1B4136"/></g>';
+  const lamp=x=>'<g transform="translate('+x+',187)"><rect x="-1.5" y="-78" width="3" height="79" fill="#3C425C"/><path d="M0-78q12-6 20 0v3H0z" fill="#3C425C"/><ellipse cx="15" cy="-73" rx="22" ry="15" fill="#FFD98A" opacity=".22"/><ellipse cx="15" cy="-74" rx="6" ry="2.6" fill="#FFF1C4"/></g>';
+  const wheel=x=>'<g transform="translate('+x+',42)"><circle r="12" fill="#1C1B2B"/><g class="roll"><circle r="7" fill="#D9DEEA"/><path d="M-1.4-6.4h2.8v12.8h-2.8zM-6.4-1.4h12.8v2.8H-6.4z" fill="#8C93AB"/></g><circle r="2" fill="#4B5068"/></g>';
+  const win=(x,y)=>'<rect x="'+x+'" y="'+y+'" width="25" height="24" rx="1.5" fill="#FFE08A"/><path d="M'+(x+11.5)+" "+y+"h2v24h-2zM"+x+" "+(y+11)+'h25v2h-25z" fill="#7A4A2B"/><rect x="'+(x-3)+'" y="'+(y+24)+'" width="31" height="3.5" fill="#E7DCC6"/>';
+  const heart=(x,y,k,w,c)=>'<g transform="translate('+x+","+y+") scale("+k+')"><path class="hrt" style="--w:'+w+'s" d="M0 4C-9-3-6-10 0-6 6-10 9-3 0 4z" fill="'+c+'"/></g>';
+  const stars='<g class="dusk"><path d="M306 21a15.500 15.500 0 1 0 17 23 13 13 0 0 1-17-23z" fill="#FFF3CF"/>'+[[24,30],[62,58],[104,22],[148,70],[30,88],[196,86],[262,24],[338,82],[232,64],[86,92]].map(([x,y],i)=>'<circle class="tw" style="--w:'+(i%5)*.4+'s" cx="'+x+'" cy="'+y+'" r="'+(i%3?1.1:1.7)+'" fill="#fff"/>').join("")+"</g>";
+  const near=[-1330,-1150,-930,-700,-520,-330,-150].map((x,i)=>sheep(x,150+(i%3)*7,.75+(i%2)*.2)).join("");
+  const lights=mon===11||mon===0?Array.from({length:13},(_,i)=>'<circle class="tw" style="--w:'+(i%4)*.35+'s" cx="'+(208+i*10.6).toFixed(1)+'" cy="'+(118+3.5*Math.sin(i*1.57)).toFixed(1)+'" r="2.3" fill="'+["#FF5B6E","#FFD23F","#5BD6A0","#6FB7FF"][i%4]+'"/>').join(""):"";
+  return'<svg viewBox="0 0 360 240"><defs><linearGradient id="'+n+'s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4E9E"/><stop offset=".45" stop-color="#D9728C"/><stop offset=".78" stop-color="#FFB877"/></linearGradient><linearGradient id="'+n+'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D1238"/><stop offset=".8" stop-color="#2C2F6E"/></linearGradient><linearGradient id="'+n+'b"><stop offset="0" stop-color="#FFF0B8" stop-opacity=".75"/><stop offset="1" stop-color="#FFF0B8" stop-opacity="0"/></linearGradient><radialGradient id="'+n+'g"><stop offset="0" stop-color="#FFD98A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient></defs>'
+    /* sky: the sun goes down on the way */
+    +'<rect width="360" height="240" fill="url(#'+n+'s)"/><g class="sun"><circle cx="112" cy="196" r="44" fill="#FFD98A" opacity=".35"/><circle cx="112" cy="196" r="26" fill="#FFE9B0"/></g><rect class="dusk" width="360" height="240" fill="url(#'+n+'n)"/>'
+    +"<g"+go(.05)+'><path d="M-140 70q14-12 28-3 12-12 26 0 16-3 16 9h-82q-2-8 12-6zM10 50q12-10 24-3 10-10 22 0 14-3 14 8H0q-2-7 10-5z" fill="#FFE3D3" opacity=".55"/></g>'
+    /* distance: the flat-topped mountains, then nearer and nearer hills */
+    +"<g"+go(.07)+'><path d="M-170 200L-120 128-96 120-78 121-40 160-6 132 22 108 40 104 62 105 84 128 120 150 156 124 176 116 196 117 236 152 280 130 320 122 400 160V240H-170z" fill="#6A5D9C"/></g>'
+    +"<g"+go(.2)+'><path d="'+hills(.2,168,26,10,2)+'" fill="#4C6A86"/>'+(wales?'<path d="M-46 152v-24h5v-5h4v5h4v-5h4v5h14v-14h5v-4h3v4h4v-4h3v4h5v38z" fill="#3C5570"/>':"")+"</g>"
+    +"<g"+go(.48)+'><path d="'+hills(.48,178,20,12,4)+'" fill="#4E8A5C"/>'+near+"</g>"
+    +'<rect class="dusk half" width="360" height="240" fill="#10163F"/>'
+    +stars
+    /* the roadside */
+    +"<g"+go(1)+'><path d="M-2030 260V181q20-6 40 0'+"t40 0".repeat(59)+'V260z" fill="#2E6B4A"/><rect x="-2030" y="190" width="2430" height="50" fill="#363A52"/><rect x="-2030" y="189" width="2430" height="3" fill="#D8DBE8"/><path d="M-2030 226H400" stroke="#F4F1E4" stroke-width="3" stroke-dasharray="26 22" opacity=".85"/>'
+    +[-1960,-1290,-960,-560,-330].map((x,i)=>tree(x,.9+(i%3)*.25)).join("")+[-1740,-1160,-620,-60].map(lamp).join("")
+    +post(-1580,100,30,'<rect x="0" y="-96" width="122" height="62" rx="6" fill="#1C5DB8" stroke="#fff" stroke-width="2.5"/>'+T(61,-70,19,place,"#fff",96)+T(61,-48,13,town?"Home this way":"This way","#DCE9FF",100)+'<path d="M0-6C-6-10-4-15 0-12 4-15 6-10 0-6z" transform="translate(61,-24) scale(1.2)" fill="#FF6B7F"/>')
+    +(wales?post(-900,100,32,'<rect x="-6" y="-100" width="134" height="68" rx="5" fill="#fff"/><path d="M-6-52h134v15q0 5-5 5H-1q-5 0-5-5z" fill="#1F9D55"/>'+T(61,-79,17,"Croeso i Gymru","#D3122B",122)+T(61,-61,14,"Welcome to Wales","#1D2036",118)+'<text x="61" y="-36" font-size="15">'+SUB["GB-WLS"][1]+"</text>"):post(-900,100,26,'<rect x="-2" y="-96" width="126" height="58" rx="5" fill="#0F7A4B" stroke="#fff" stroke-width="2.5"/>'+T(61,-61,20,"Nearly there","#fff",112)))
+    +post(-270,100,36,'<rect x="0" y="-82" width="122" height="56" rx="4" fill="#fff" stroke="#1D2036" stroke-width="2.5"/>'+(cy&&cy!==place?T(61,-63,16,cy,"#1D2036",108)+T(61,-46,16,place,"#1D2036",108):T(61,-53,20,town?place:"Home","#1D2036",108))+T(61,-32,9.5,wales?"Gyrrwch yn ofalus":"Please drive carefully","#5A607C",112))
+    /* home */
+    +'<ellipse cx="272" cy="160" rx="120" ry="66" fill="url(#'+n+'g)"/><rect x="304" y="62" width="14" height="28" fill="#8A4B3C"/><rect x="301" y="59" width="20" height="5" fill="#6E3A30"/>'
+    +[0,1,2].map(i=>'<circle class="smoke" style="--w:'+i*1.1+'s" cx="311" cy="54" r="5" fill="#fff"/>').join("")
+    +'<path d="M196 116L226 78H322L350 116z" fill="#3D3F5C"/><rect x="205" y="114" width="136" height="74" fill="#FFF4E2"/><rect x="205" y="112" width="136" height="4" fill="#5A5D80"/>'+lights
+    +win(268,134)+win(306,134)+'<rect x="222" y="138" width="30" height="50" fill="#FFDf96"/><rect x="219" y="135" width="36" height="4" fill="#7A4A2B"/>'
+    +'<g class="who"><g transform="translate(238,188)"><path d="M-4-14h3.4V0H-4zM.8-14h3.4V0H.8z" fill="#2B2F55"/><path d="M-7-33q7-5 14 0l1 20h-16z" fill="#E94B7A"/><circle cy="-38.5" r="6" fill="#F3C39B"/><path d="M-6.5-38q-.5-8.5 6.5-8.5t6.5 8.5q-3-5-6.5-5t-6.5 5z" fill="#5B3421"/><g class="wave"><path d="M5-32l9-12 2.6 2-8.6 13z" fill="#E94B7A"/><circle cx="15.6" cy="-44" r="2.4" fill="#F3C39B"/></g><path d="M-6-31l-6 9 2.5 1.8 6.5-8z" fill="#E94B7A"/></g></g>'
+    +'<g class="door"><rect x="222" y="138" width="30" height="50" fill="#C8322F"/><rect x="226" y="143" width="22" height="15" rx="1.5" fill="#A32522"/><rect x="226" y="163" width="22" height="19" rx="1.5" fill="#A32522"/><circle cx="246" cy="161" r="1.8" fill="#FFD98A"/></g>'
+    +'<path d="M206 188q8-14 15 0zM256 188q7-12 13 0zM326 188q9-15 17 0z" fill="#245A40"/></g>'
+    /* the car stays put and the world goes by */
+    +'<g class="car"><g transform="translate(24,154) scale(1.22)"><path class="beam" d="M108 27L182 12V50L108 34z" fill="url(#'+n+'b)"/><ellipse cx="56" cy="54" rx="58" ry="4" fill="#0B0D22" opacity=".35"/>'
+    +[0,1,2].map(i=>'<circle class="puff" style="--w:'+i*.2+'s" cx="-4" cy="40" r="4" fill="#E8EAF5"/>').join("")
+    +'<g class="bump"><path d="M30-3h44v2.5H30z" fill="#2B2D42"/><rect x="33" y="-17" width="20" height="14" rx="2.5" fill="#8A5A34"/><path d="M40-19h6v3h-6zM33-11h20v1.8H33z" fill="#5E3A1F"/><rect x="56" y="-14" width="15" height="11" fill="#2FA37A"/><path d="M62.3-14h2.5v11h-2.5zM56-9.5h15v2H56zM63.5-14q-7-6-5-1zM63.5-14q7-6 5-1z" fill="#FFD23F"/>'
+    +'<path d="M2 36V24q0-9 11-11l9-1.5Q33-1 48-1h17q14 0 26 14.5l12 2.5q7 2 7 9v10q0 4-4 4H6q-4 0-4-3z" fill="#E2402F"/><path d="M2 30h108v5q0 4-4 4H6q-4 0-4-3z" fill="#B52C20"/>'
+    +'<path d="M29 13q8-10 19-10h4v11H28.5z" fill="#BFE3F5"/><path d="M57 3h8q11 0 20 11H57z" fill="#BFE3F5"/><g class="nod"><path d="M60 14q0-4 5-4.5 6 0 6.5 4.5z" fill="#2B4BFF"/><circle cx="66.5" cy="6.8" r="4" fill="#F3C39B"/><path d="M62.3 6.5q-.4-5 4.4-5t4.4 3.6q-3-1.2-5-.6-1.6 1.4-2 3z" fill="#4A2C1A"/></g><path d="M74 14l3-5 1.3.8-2.6 4.2z" fill="#1C1B2B"/>'
+    +'<rect x="59" y="18" width="8" height="2" rx="1" fill="#8E2118"/><path d="M103 21q7 1 7 7h-6z" fill="#FFF3C4"/><path d="M2 21h5v6H2z" fill="#FFB03A"/></g>'+wheel(26)+wheel(88)+"</g></g>"
+    /* something close by, passing quickly */
+    +"<g"+go(1.45)+'>'+[-2500,-1900,-1420,-900,-430].map((x,i)=>'<path d="M'+x+" 246q6-"+(20+i%2*6)+" 24-14 8-14 22-3 18-8 22 6 12-2 14 11z\" fill=\"#173A2D\"/>").join("")+"</g>"
+    /* arrived */
+    +heart(238,132,1.3,0,"#FF5B7F")+heart(252,128,1,.8,"#FF8FA8")+heart(228,130,.9,1.6,"#FFD23F")
+    +'<g class="hello">'+(wales?T(180,34,28,"Croeso adref!","#fff",330)+T(180,55,16,"Welcome home!","#FFE9B0",300):T(180,42,28,"Welcome home!","#fff",330))+"</g></svg>";
+}
+/* a picture made from the person's own words: the same strict filter as the posters, with colours and a few set movements */
+const PAIR=/^-?\d{1,3}(?:\.\d)? -?\d{1,3}(?:\.\d)?$/,FILM_FILL=/^#[0-9a-fA-F]{6}$/;
+const MOVES={from:PAIR,to:PAIR,turn:/^-?\d{1,3}$/,size:/^[0-3](?:\.\d{1,2})?$/,fade:/^(?:0|1|0?\.\d{1,2})$/,time:/^(?:[1-5]?\d(?:\.\d{1,2})?|60)$/,wait:/^[12]?\d(?:\.\d{1,2})?$/,way:/^(?:loop|back|once)$/};
+const safeFilm=raw=>safeArt(raw,true);
+function ownFilm(art){
+  const open=[];
+  return'<svg viewBox="0 0 320 200"><rect width="320" height="200" fill="#8FD3F4"/>'+safeFilm(art).replace(/<g([^>]*)>|<\/g>/g,(t,at)=>{
+    if(t==="</g>")return open.pop()?"</g></g>":t;
+    const a={};(at||"").replace(/([a-z]+)="([^"]*)"/g,(_,k,v)=>{a[k]=v});
+    const moves=a.from||a.to||a.turn||a.size||a.fade;open.push(!!moves);
+    const outer="<g"+(a.transform?' transform="'+a.transform+'"':"")+(a.opacity?' opacity="'+a.opacity+'"':"")+">";
+    if(!moves)return outer;
+    const f=(a.from||"0 0").split(" "),e=(a.to||"0 0").split(" "),way=a.way||"back";
+    return outer+'<g class="mv '+way+'" style="--fx:'+f[0]+"px;--fy:"+f[1]+"px;--tx:"+e[0]+"px;--ty:"+e[1]+"px;--tr:"+(a.turn||0)+"deg;--ts:"+(a.size||1)+";--tf:"+(a.fade||1)+";--t:"+Math.max(.3,+(a.time||4))+"s;--w:"+(a.wait||0)+'s">'})+"</svg>";
+}
+/* when each film was started, so that redrawing the page (a tick on the list, a change from the other phone) carries on
+   from the same moment instead of starting again */
+const filmAt={};let filmEnd=0;
+function filmHTML(ev,id){
+  const k=filmOf(ev);if(!k)return"";const t0=filmAt[id]||(filmAt[id]=Date.now());
+  return'<div class="film" role="img" aria-label="'+(k==="drive"?"A car driving home at dusk and arriving at a lit house":esc("A moving picture: "+(ev.film.text||ev.title)))+'" style="--dl:-'+((Date.now()-t0)/1000).toFixed(2)+'s">'+(k==="drive"?driveHome(ev):ownFilm(ev.film.art))+"</div>";
+}
+/* two friendly toots as the car sets off; being part of the tap that opened the page, it also lets the fanfare sound later */
+function toot(){
+  if(fanfareArmed||Date.now()-fanfareAt<1800)return;
+  try{
+    AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
+    [[0,.13],[.2,.26]].forEach(([at,len])=>[349.2,440].forEach(f=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at+.02;o.type="square";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.015);g.gain.setValueAtTime(.035,t+len-.03);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.02)}));
+  }catch(e){}
+}
+/* everything that happens on the event's page on the day (and when Celebrate is tapped) */
+function theDay(ev){
+  clearTimeout(filmEnd);const k=filmOf(ev);
+  if(k){filmAt[ev.id]=Date.now();if(openId===ev.id)renderDetail(ev)}
+  if(k==="drive"&&!reduced){thaw();cancelAnimationFrame(raf);const cv=$("fx");cv.width=cv.width;toot();filmEnd=setTimeout(()=>{if(openId===ev.id&&!$("detail").hidden){celebrate(ev);fanfare()}},(DRIVE+.3)*1000)}
+  else{celebrate(ev);fanfare()}
 }
 /* split a poster title over one to three lines of roughly equal length, never cutting a word */
 function wrapTitle(t){
@@ -1212,9 +1379,10 @@ function renderDetail(ev){
   const facts=[hasTime(ev)?"At "+ev.time:"",TR_ICON[ev.transport]?TR_ICON[ev.transport]+" Going by "+ev.transport:"",ev.repeat?"Every year":""].filter(Boolean);
   let h='<div class="dwrap"><div class="dbar"><button type="button" class="chip" data-dclose>‹ Back</button>'+(canWrite?'<button type="button" class="chip" data-dedit>Edit</button>':"")+"</div>";
   h+='<div class="dhead">'+(I.state==="milestone"?stamp(I.days,"d"):"")+'<span class="thead"><span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+"</span>"+(ev.icon?'<em class="stk">'+esc(ev.icon)+"</em>":"")+'</span><span class="when">'+(ev.auto?AUTO+" "+(ev.pin==="mine"?PRIV+" ":""):ev.priv?PRIV+" ":"")+esc(whenText(ev,real.t))+"</span>"+(facts.length?'<span class="facts">'+facts.map(f=>"<i>"+esc(f)+"</i>").join("")+"</span>":"")+"</div>";
+  const film=I.state==="today"?filmHTML(ev,ev.id):"";h+=film;
   h+='<div class="dtop">'+posterHTML(ev,true)+'<div class="cnt"><span class="flap'+(w.word?"":" n"+w.num.length)+'" aria-label="'+esc(w.num)+'">'+(w.word?'<b class="w">'+esc(ev.mode==="month"?I.t.toLocaleDateString(undefined,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join(""))+'</span><span class="unit">'+(I.state==="today"?(ev.mode==="month"?"has arrived":"is the day"):I.state==="past"?(I.days===-1?"day ago":"days ago"):(I.days===1?"sleep to go":"days to go"))+"</span></div></div>";
   if(I.state==="past")h+='<div class="shout">A memory. '+(ev.mode==="month"?"This was in ":"This happened on ")+esc(whenText(ev,real.t))+".</div>";
-  if(I.state==="today")h+='<div class="shout">'+(ev.mode==="month"?"The month you were waiting for is here.":"No more counting. This is it.")+'</div><button type="button" class="bigbtn" data-party>Celebrate '+esc(ev.icon)+"</button>"+(pv==null&&hasTime(ev)&&targetTs(ev,real.t)>Date.now()?liveSec(ev,real.t,""):"");
+  if(I.state==="today")h+='<div class="shout">'+(ev.mode==="month"?"The month you were waiting for is here.":"No more counting. This is it.")+"</div>"+(film||!ev.noconf?'<button type="button" class="bigbtn" data-party>'+(film?"Play it again ":"Celebrate ")+esc(ev.icon)+"</button>":"")+(pv==null&&hasTime(ev)&&targetTs(ev,real.t)>Date.now()?liveSec(ev,real.t,""):"");
   else if(SPECIAL[I.days]&&I.days!==10)h+='<div class="shout">'+SPECIAL[I.days]+"</div>";/* on day ten the panel below already says it */
   if(I.state==="final")h+=finalTrack(I.days);
   if(ev.auto&&canWrite)h+='<div class="sec"><h3>Show on the home page</h3><div class="pinseg">'+[["","Not shown"],["shared","Both of Us"],["mine","Just Mine"]].map(o=>'<button type="button" data-pin="'+o[0]+'" aria-pressed="'+(ev.pin===o[0])+'">'+o[1]+"</button>").join("")
@@ -1262,8 +1430,8 @@ function renderDetail(ev){
   const tn1=$("t-new");if(tn1){if(typed)tn1.value=typed;if(foc){tn1.focus({preventScroll:true});try{tn1.setSelectionRange(caret,caret)}catch(e){}}}
 }
 function openDetail(id){const ev=findEv(id);if(!ev)return;setTint(colorOf(ev).bg);history.pushState({oc:1},"");openId=id;pv=null;$("detail").hidden=false;$("detail").scrollTop=0;lock();renderDetail(ev);
-  if(info(ev,new Date()).state==="today"){partied.add(id+lastDay);if(xmasDay(new Date()))partied.add("xmas"+lastDay);celebrate(ev);fanfare()}}
-function closeDetail(){claimNew=false;remOpen=null;openId=null;pv=null;$("detail").hidden=true;$("detail").innerHTML="";lock()}
+  if(info(ev,new Date()).state==="today"){partied.add(id+lastDay);if(xmasDay(new Date()))partied.add("xmas"+lastDay);theDay(ev)}}
+function closeDetail(){clearTimeout(filmEnd);claimNew=false;remOpen=null;openId=null;pv=null;$("detail").hidden=true;$("detail").innerHTML="";lock()}
 /* Screens sit in the normal page flow (no fixed overlays), so every button can be scrolled to. */
 let homeY=0,wasOpen=false,wasEvent=false,tintNow=null,homeTint="";
 function flourish(wait){
@@ -1338,9 +1506,9 @@ $("detail").addEventListener("click",e=>{
   if(b.dataset.tx){saveTodo(ev,(ev.todo||[]).filter(t=>t.id!==b.dataset.tx));return}
   if(b.hasAttribute("data-dclose"))history.back();
   else if(b.hasAttribute("data-dedit"))openEditor(ev);
-  else if(b.hasAttribute("data-party")){celebrate(ev);fanfare()}
+  else if(b.hasAttribute("data-party")){if(filmOf(ev))window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});theDay(ev)}
   else if(b.dataset.pv!=null){pv=b.dataset.pv==="live"?null:+b.dataset.pv;const x=b.parentNode.scrollLeft;renderDetail(ev);const sc=$("detail").querySelector(".scroll");if(sc)sc.scrollLeft=x;
-    if(pv===0){celebrate(ev);fanfare()}}
+    if(pv===0)theDay(ev)}
 });
 $("wall").addEventListener("click",e=>{
   if(e.target.closest("[data-add]")){openEditor(null);return}
@@ -1490,9 +1658,46 @@ function syncForm(){
   $("f-scene").hidden=own;$("f-art-clear").hidden=!own;
   $("f-art-note").textContent=artNote||(own?"Tap Draw it again for a different version.":"Type a few words and the app draws a poster for you. It takes about 15 seconds.");
   $("f-pz").innerHTML=posterHTML(pEv,false);
+  syncDay();
   const sName=(($("f-scene").querySelector('option[value="'+sceneOf(pEv)+'"]')||{}).textContent)||"";
   $("f-ppv").innerHTML=posterHTML({title:pEv.title,icon:"",scene:pEv.scene,art:pEv.art},false)+"<span><b>"+esc(own?"Your own picture":sName)+"</b><small>"+(own?"Drawn from your words"+(draft.artText?": “"+esc(draft.artText)+"”.":"."):autoPick?($("f-title").value.trim()?"Suggested from the words in the name. It changes as you type; pick another below if you prefer.":"Type a name and a poster is suggested here."):"Your choice. Pick Suggest one from the name to go back to suggestions.")+"</small></span>";p.lastElementChild.textContent=$("f-title").value.trim()||"Your countdown";
 }
+/* the "On the day" box */
+let filmNote="",filmShown="";
+const draftFilm=()=>{const k=$("f-film").value;return k==="none"?{k}:k==="drive"?Object.assign({k},$("f-film-place").value.trim()?{place:$("f-film-place").value.trim()}:{}):k==="own"&&draft.film?{k,text:draft.filmText||"",art:draft.film}:null};
+const draftDay=()=>({id:"preview",title:$("f-title").value,transport:draft.transport,loc:$("f-loc").value,addr:locPick&&locPick.addr||"",film:draftFilm(),y:+($("f-date").value||"").slice(0,4)||0,m:+($("f-date").value||"").slice(5,7)||1,d:1});
+function syncDay(){
+  $("f-day-box").hidden=!isAdmin;if(!isAdmin)return;
+  const pick=$("f-film").value,ev=draftDay(),k=pick==="own"?(draft.film?"own":""):filmOf(ev),h=homeTown(Object.assign({},ev,{film:null}));
+  $("f-film-home").hidden=k!=="drive";$("f-film-own").hidden=pick!=="own";$("f-film-play").hidden=!k;
+  $("f-film-place").placeholder=h.town||"Town or village";
+  if(!$("f-film-make").disabled)$("f-film-make").textContent=draft.film?"Make it again":"Make it";
+  $("f-film-note").textContent=filmNote||(pick==="own"?(draft.film?"Made from your words. Preview it, or make it again for a different version.":"Describe it in a sentence and the app makes an animated drawing. It takes about 20 seconds."):pick==="auto"?(k?"Suggested from the name: Driving home.":"Nothing suggested for this name, so there is no moving picture."):k==="drive"?"The town goes on the road signs. Towns in Wales get Welsh signs too.":"");
+  $("f-conf-yes").setAttribute("aria-pressed",!draft.noconf);$("f-conf-no").setAttribute("aria-pressed",!!draft.noconf);
+  const now=k?JSON.stringify([k,ev.film,h]):"";if(filmShown&&filmShown!==now)hideFilm();
+}
+function hideFilm(){filmShown="";$("f-film-pv").innerHTML="";$("f-film-play").textContent="Preview"}
+function playFilm(){
+  const ev=draftDay(),k=filmOf(ev);if(!k)return;
+  delete filmAt.preview;$("f-film-pv").innerHTML=filmHTML(ev,"preview");$("f-film-play").textContent="Play it again";
+  filmShown=JSON.stringify([k,ev.film,homeTown(Object.assign({},ev,{film:null}))]);
+}
+$("f-film").addEventListener("change",()=>{filmNote="";syncForm()});
+$("f-film-place").addEventListener("input",()=>{if($("f-film").value==="auto")$("f-film").value="drive";syncDay()});/* naming the town is choosing the drive */
+$("f-film-play").addEventListener("click",playFilm);
+$("f-conf-yes").addEventListener("click",()=>{draft.noconf=false;syncDay()});
+$("f-conf-no").addEventListener("click",()=>{draft.noconf=true;syncDay()});
+$("f-film-make").addEventListener("click",async()=>{
+  const words=$("f-film-text").value.replace(/\s+/g," ").trim(),btn=$("f-film-make"),mine=draft;
+  if(words.length<3){filmNote="Describe it first, in a few words or a sentence.";syncDay();$("f-film-text").focus();return}
+  btn.disabled=true;btn.textContent="Making it...";filmNote="Making your moving picture. This takes about 20 seconds...";syncDay();let art="";
+  try{
+    const d=await api("POST","draw",{text:words,title:$("f-title").value.trim(),film:true});art=safeFilm(d.art);
+    if(mine!==draft)return;
+    if(art){draft.film=art;draft.filmText=words;filmNote=""}else filmNote=ART_MSG[d.error]||"That did not work. Try again.";
+  }catch(e){filmNote=e.code==="offline"?"This needs a connection. Try again when you are online.":e.code==="busy"?ART_MSG.busy:"That did not work. Check your connection and try again."}
+  finally{if(mine===draft){btn.disabled=false;syncDay();if(art)playFilm()}}
+});
 function openEditor(ev,from){
   if(!canWrite)return;
   buildForm();
@@ -1507,6 +1712,8 @@ function openEditor(ev,from){
   $("f-by").value=ev&&profiles[ev.by]?ev.by:"";
   if(ev&&ev.createdAt){const c=new Date(ev.createdAt);$("f-added").value=c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate())}else $("f-added").value="";
   draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:ev.auto?"":safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};
+  {const f=ev&&!ev.auto&&ev.film||null;draft.noconf=!!(ev&&ev.noconf);draft.film=f&&f.k==="own"?safeFilm(f.art):"";draft.filmText=f&&f.text||"";
+    $("f-film").value=f&&f.k&&(f.k!=="own"||draft.film)?f.k:"auto";$("f-film-place").value=f&&f.place||"";$("f-film-text").value=draft.filmText;$("f-film-make").disabled=false;filmNote="";hideFilm()}
   $("f-art-text").value=draft.artText;artNote="";$("f-art-go").disabled=false;$("f-art-go").textContent=draft.art?"Draw it again":"Draw it";
   $("form-title").textContent=ev?(ev.auto?"Change how it looks":"Edit date"):"New date";$("form").classList.toggle("autoedit",!!(ev&&ev.auto));
   $("f-title").value=ev?ev.title:"";
@@ -1641,6 +1848,7 @@ $("form").addEventListener("submit",async e=>{
     const c=new Date(old.createdAt),v=$("f-added").value.split("-").map(Number);
     if(c.getFullYear()!==v[0]||c.getMonth()+1!==v[1]||c.getDate()!==v[2])body.createdAt=new Date(v[0],v[1]-1,v[2],12).getTime();
   }
+  if(isAdmin){body.film=draftFilm();body.noconf=!!draft.noconf}else if(old){if(old.film)body.film=old.film;if(old.noconf)body.noconf=true}
   $("f-save").disabled=true;$("f-save").textContent="Saving";
   body.loc=$("f-loc").value.trim();body.lat=null;body.lon=null;body.addr="";
   if(body.loc){
@@ -1888,7 +2096,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798192392";
+const BUILD="1798298732";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -1976,7 +2184,7 @@ let raf=0;
 function celebrate(ev){
   if(isXmas(ev)){snowfall();if(openId)flySanta();return}/* Santa only visits the event page; the list just has the snow */
   thaw();
-  if(reduced)return;
+  if(reduced||ev.noconf)return;
   const cv=$("fx"),ctx=cv.getContext("2d"),dpr=Math.min(window.devicePixelRatio||1,2),W=window.innerWidth,H=window.innerHeight,c=colorOf(ev);
   cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
   const pal=[c.bg,"#FFFFFF","#FFD23F","#FF4F87","#3FB8FF","#B6E33B"],P=[];

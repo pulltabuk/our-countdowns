@@ -5,6 +5,7 @@ import { KEEP, addEntry, describe, listChanges, type Entry } from "../lib/activi
 import { sanitizeArt } from "../lib/art.mts";
 import { drawArt } from "../lib/draw.mts";
 import { titleFromSlug } from "../lib/due.mts";
+import { dayChoices } from "../lib/film.mts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 // One blob per date (no read-modify-write), plus one config blob holding the passcode hash.
@@ -195,14 +196,16 @@ export default async (req: Request, context: Context) => {
 
   // Draw a poster picture from a few words. Each drawing uses a little of the site's AI allowance, so there is a daily cap.
   if (head === "draw" && req.method === "POST") {
-    const b = (await req.json().catch(() => ({}))) as { text?: unknown; title?: unknown };
-    const words = str(b.text, 80).replace(/\s+/g, " ").trim();
+    const b = (await req.json().catch(() => ({}))) as { text?: unknown; title?: unknown; film?: unknown };
+    const film = !!b.film; // a moving picture for the day itself: the administrator's to make
+    if (film && !isAdmin) return json({ error: "admin" }, 403);
+    const words = str(b.text, film ? 200 : 80).replace(/\s+/g, " ").trim();
     if (words.length < 3) return json({ error: "short" });
     const dayKey = "draw/" + new Date().toISOString().slice(0, 10);
     const used = Number(await s.get(dayKey)) || 0;
     if (used >= 40) return json({ error: "limit" });
     await s.set(dayKey, String(used + 1));
-    const drawn = await drawArt(words, str(b.title, 60).trim());
+    const drawn = await drawArt(words, str(b.title, 60).trim(), film);
     return drawn.ok ? json({ art: drawn.art, words }) : json({ error: drawn.why });
   }
 
@@ -497,8 +500,10 @@ export default async (req: Request, context: Context) => {
   if (prev?.owner && prev.owner !== keyHash) return json({ error: "private" }, 403);
 
   if (req.method === "PUT") {
-    const data = clean((await req.json().catch(() => ({}))) as Record<string, unknown>);
+    const sent = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const data = clean(sent);
     if (!data) return json({ error: "invalid" }, 400);
+    Object.assign(data, dayChoices(isAdmin, sent, prev));
     data.updatedAt = Date.now();
     if (data.priv) {
       if (!keyHash) return json({ error: "key" }, 400);
