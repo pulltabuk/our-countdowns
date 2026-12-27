@@ -7,9 +7,10 @@ const KEEP = ["/", "/manifest.webmanifest", "/icon-180.png", "/fonts/bricolage-v
 const plain = async (r) => (r.type === "opaque" ? r : new Response(await r.blob(), { headers: { "content-type": r.headers.get("content-type") || "" } }));
 
 self.addEventListener("install", (e) => {
-  // Do not use e.addRoutes() here (iOS 27's static routing), however good it looks for speed. An iPhone does not save a
-  // helper that has routes: closing the app fully forgets it, so every opening came from the internet, nothing worked
-  // without a signal, and notifications had nothing to show them (25 to 27 Dec 2026).
+  // Do not use e.addRoutes() here (iOS 27's static routing), however good it looks for speed. A route to the kept copy
+  // finds nothing on an iPhone that has only just started the app, and goes to the internet instead: every opening timed
+  // on a real iPhone on 27 Dec 2026 said "network". WebKitGTK 2.52 is worse: it does not save a helper that has routes, so
+  // closing the app loses it altogether (the iPhone does keep it: "network" is only reported when the helper is there).
   e.waitUntil(
     caches
       .open(C)
