@@ -5,6 +5,14 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# The app itself: a phone may show the copy it has at once, and fetches the newest in the background for next time. Right
+# after an iPhone starts the app, this is the only kept copy it can reach (see sw.js), so without it every opening from
+# fully closed waits for the internet.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, stale-while-revalidate=31536000"
+
 # the typefaces have a version in their name, so phones can keep them for good
 [[headers]]
   for = "/fonts/*"

@@ -9,12 +9,16 @@ const plain = async (r) => (r.type === "opaque" ? r : new Response(await r.blob(
 self.addEventListener("install", (e) => {
   // Newer phones (iOS 27 on) can be told where things are, so they need not start this helper first: the app and its
   // typefaces come straight from the kept copy, and live data straight from the internet. Others ignore this.
+  // An iPhone that has only just started the app has not opened this store yet: it finds nothing here and uses its
+  // ordinary cache instead, which netlify.toml allows for the app's page. So there are two copies, and both must be
+  // refreshed when a new version arrives. That is why only *opening* the app is answered from here: when the page asks
+  // for "/" itself, to refresh the ordinary copy, the request has to get through.
   if (e.addRoutes) {
-    const kept = (pathname) => ({ condition: { requestMethod: "GET", urlPattern: { pathname, search: "" } }, source: { cacheName: C } });
+    const kept = (pathname, more) => ({ condition: { requestMethod: "GET", urlPattern: { pathname, search: "" }, ...more }, source: { cacheName: C } });
     const live = (pathname) => ({ condition: { urlPattern: { pathname } }, source: "network" });
     try {
       e.waitUntil(
-        Promise.resolve(e.addRoutes([kept("/"), kept("/fonts/bricolage-v10.woff2"), kept("/fonts/instrument-v4.woff2"), live("/api/*"), live("/version.json"), live("/index.html")])).catch(() => {}),
+        Promise.resolve(e.addRoutes([kept("/", { requestMode: "navigate" }), kept("/fonts/bricolage-v10.woff2"), kept("/fonts/instrument-v4.woff2"), live("/api/*"), live("/version.json"), live("/index.html")])).catch(() => {}),
       );
     } catch (x) {}
   }
@@ -65,8 +69,10 @@ self.addEventListener("fetch", (e) => {
   const key = own && (req.mode === "navigate" || u.pathname === "/") ? "/" : req;
   e.respondWith(
     caches.open(C).then(async (c) => {
+      // for the app's page, always ask the server: the ordinary cache is allowed to answer with an older copy
+      const ask = () => (key === "/" && req.cache !== "reload" && req.cache !== "no-store" ? fetch("/", { cache: "no-cache" }) : fetch(req));
       const fresh = () =>
-        fetch(req).then((r) => {
+        ask().then((r) => {
           if (r.ok || r.type === "opaque") {
             const copy = r.clone();
             e.waitUntil(plain(copy).then((x) => c.put(key, x)).catch(() => {}));

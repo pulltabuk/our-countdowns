@@ -2161,7 +2161,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798363610";
+const BUILD="1798368180";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -2169,14 +2169,14 @@ function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?Strin
 function noteSpeed(){
   try{
     const T=window.ocT,n=performance.getEntriesByType("navigation")[0]||{},p=performance.getEntriesByName("first-contentful-paint")[0],r=x=>Math.round(x||0);
-    const one={s:r(p?p.startTime:T.d),w:n.workerStart?r(n.responseStart-n.workerStart):0,g:r(n.responseStart),l:r(T.a),m:r((T.b||T.a)-T.a),y:r((T.c||T.a)-(T.b||T.a)),e:r(T.e),k:window.ocSnap?1:0,q:n.workerFinalRouterSource||n.workerFinalSourceType||""};
+    const one={s:r(p?p.startTime:T.d),w:n.workerStart?r(n.responseStart-n.workerStart):0,g:r(n.responseStart),l:r(T.a),m:r((T.b||T.a)-T.a),y:r((T.c||T.a)-(T.b||T.a)),e:r(T.e),k:window.ocSnap?1:0,n:n.transferSize>0?1:0,q:n.workerFinalRouterSource||n.workerFinalSourceType||""};
     let a=[];try{a=JSON.parse(localStorage.getItem("oc.speed")||"[]")||[]}catch(e){}
     a.unshift(one);a=a.slice(0,5);localStorage.setItem("oc.speed",JSON.stringify(a));drawSpeed(a);
   }catch(e){}
 }
 function drawSpeed(a){
   const e=$("speed"),sec=x=>(x/1000).toFixed(2);if(!e||!a.length)return;const o=a[0];
-  e.textContent="Opening times: "+a.map(x=>sec(x.s)).join(", ")+" seconds. Last one: page "+o.g+(o.w?" (helper "+o.w+")":"")+(o.q?" "+o.q:"")+", read "+o.l+"+"+o.m+", layout "+o.y+", shown "+o.s+", ready "+o.e+(o.k?"":", no saved list")+".";
+  e.textContent="Opening times: "+a.map(x=>sec(x.s)+(x.n==null?"":x.n?" (internet)":" (phone)")).join(", ")+" seconds. Last one: page "+o.g+(o.w?" (helper "+o.w+")":"")+(o.q?" "+o.q:"")+", read "+o.l+"+"+o.m+", layout "+o.y+", shown "+o.s+", ready "+o.e+(o.k?"":", no saved list")+".";
 }
 function updNote(m){const e=$("ver");if(e)e.textContent="This version: "+buildLabel(BUILD)+". "+m}
 /* Updates never interrupt opening the app. A newer version is fetched quietly into the phone's saved copy; it is then
@@ -2201,6 +2201,8 @@ async function checkUpdate(force){
       /* the new page must carry the new number; the text is split so the stamping script can never rewrite this line */
       if(!r.ok||html.indexOf("const BU"+"ILD="+JSON.stringify(v)+";")<0){updNote("A newer version ("+buildLabel(v)+") was announced but is not ready yet. Trying again shortly.");return}
       if(window.caches){const c=await caches.open("oc-shell-v1");await c.put("/",new Response(html,{headers:{"content-type":"text/html; charset=utf-8"}}))}
+      /* and the phone's ordinary copy, which is the one it opens after the app has been fully closed */
+      fetch("/",{cache:"reload"}).catch(()=>{});
       pendingV=v;
     }
     if(force){applyUpdate(v,true);return}
