@@ -47,11 +47,6 @@ self.addEventListener("activate", (e) =>
     })(),
   ),
 );
-// how long this helper took, for the "Opening times" line in the menu
-const took = { from: performance.timeOrigin };
-self.addEventListener("message", (e) => {
-  if (e.data && e.data.took && e.ports[0]) e.ports[0].postMessage(took);
-});
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -62,8 +57,6 @@ self.addEventListener("fetch", (e) => {
   if (own && (u.pathname.startsWith("/api") || u.pathname === "/version.json" || u.pathname === "/sw.js" || u.pathname === "/__tapped" || u.pathname === "/__badge" || u.searchParams.has("fresh"))) return;
   const opening = own && req.mode === "navigate";
   const key = opening || (own && u.pathname === "/") ? "/" : req;
-  const first = opening && !took.asked;
-  if (first) Object.assign(took, { asked: Date.now(), how: req.cache });
   e.respondWith(
     caches.open(C).then(async (c) => {
       // for the app's page, always ask the server: the ordinary cache is allowed to answer with an older copy
@@ -80,7 +73,6 @@ self.addEventListener("fetch", (e) => {
       // here before it reloads the page.
       if (!opening && (req.cache === "reload" || req.cache === "no-store")) return fresh();
       const hit = await c.match(key);
-      if (first) took.found = Date.now();
       if (hit) {
         // Font files never change (a new one gets a new name). Everything else is refreshed, but a few seconds later, so
         // the phone is not downloading the whole app again while it is trying to open it.
