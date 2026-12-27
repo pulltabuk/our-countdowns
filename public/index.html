@@ -2161,7 +2161,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798370753";
+const BUILD="1798372455";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
@@ -2174,12 +2174,13 @@ function noteSpeed(){
     a.unshift(one);a=a.slice(0,5);const keep=()=>{localStorage.setItem("oc.speed",JSON.stringify(a));drawSpeed(a)};keep();
     /* and how the helper did in the same race, win or lose */
     const h=navigator.serviceWorker&&navigator.serviceWorker.controller;
-    if(h)setTimeout(()=>{try{const c=new MessageChannel(),o=performance.timeOrigin;c.port1.onmessage=m=>{const d=m.data||{};one.h=[d.from,d.asked,d.found].map(x=>x?r(x-o):null).concat(d.how||"");keep()};h.postMessage({took:1},[c.port2])}catch(e){}},1500);
+    if(h)setTimeout(()=>{try{const c=new MessageChannel(),o=performance.timeOrigin;c.port1.onmessage=m=>{const d=m.data||{};one.h=[d.from,d.asked,d.found].map(x=>x?r(x-o):null).concat(d.how||"");keep()};h.postMessage({took:1},[c.port2]);
+      setTimeout(()=>{if(!one.h||window.ocHelp){one.x=(one.h?"":"old helper")+(window.ocHelp?" "+window.ocHelp:"");keep()}},1200)}catch(e){}},1500);
   }catch(e){}
 }
 function drawSpeed(a){
   const e=$("speed"),sec=x=>(x/1000).toFixed(2);if(!e||!a.length)return;const o=a[0];
-  e.textContent="Opening times: "+a.map(x=>sec(x.s)+(x.n==null?"":x.n?" (internet)":" (phone)")).join(", ")+" seconds. Last one: page "+o.g+(o.w?" (helper "+o.w+")":"")+(o.q?" "+o.q:"")+(o.z?" "+o.z+"KB":"")+(o.h?", helper up "+o.h[0]+" asked "+o.h[1]+" found "+o.h[2]+" "+o.h[3]:"")+", read "+o.l+"+"+o.m+", layout "+o.y+", shown "+o.s+", ready "+o.e+(o.k?"":", no saved list")+".";
+  e.textContent="Opening times: "+a.map(x=>sec(x.s)+(x.n==null?"":x.n?" (internet)":" (phone)")).join(", ")+" seconds. Last one: page "+o.g+(o.w?" (helper "+o.w+")":"")+(o.q?" "+o.q:"")+(o.z?" "+o.z+"KB":"")+(o.h?", helper up "+o.h[0]+" asked "+o.h[1]+" found "+o.h[2]+" "+o.h[3]:"")+(o.x?", "+o.x:"")+", read "+o.l+"+"+o.m+", layout "+o.y+", shown "+o.s+", ready "+o.e+(o.k?"":", no saved list")+".";
 }
 function updNote(m){const e=$("ver");if(e)e.textContent="This version: "+buildLabel(BUILD)+". "+m}
 /* Updates never interrupt opening the app. A newer version is fetched quietly into the phone's saved copy; it is then
@@ -2238,7 +2239,9 @@ async function boot(){
   setInterval(()=>{if(!document.hidden)sync()},6000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("app").hidden)flourish(450)});
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+  /* ask for the newest helper every time: registering alone changes nothing once there is one, and an iPhone whose helper
+     came with routes (25 to 27 Dec 2026) never looks for a newer one by itself */
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").then(r=>r.update()).catch(e=>{window.ocHelp=String(e&&e.message||e).slice(0,80)});
 }
 
 /* ---------- ticking ---------- */
