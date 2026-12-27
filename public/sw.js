@@ -7,21 +7,9 @@ const KEEP = ["/", "/manifest.webmanifest", "/icon-180.png", "/fonts/bricolage-v
 const plain = async (r) => (r.type === "opaque" ? r : new Response(await r.blob(), { headers: { "content-type": r.headers.get("content-type") || "" } }));
 
 self.addEventListener("install", (e) => {
-  // Newer phones (iOS 27 on) can be told where things are, so they need not start this helper first: the app and its
-  // typefaces come straight from the kept copy, and live data straight from the internet. Others ignore this.
-  // An iPhone that has only just started the app has not opened this store yet: it finds nothing here and uses its
-  // ordinary cache instead, which netlify.toml allows for the app's page. So there are two copies, and both must be
-  // refreshed when a new version arrives. That is why only *opening* the app is answered from here: when the page asks
-  // for "/" itself, to refresh the ordinary copy, the request has to get through.
-  if (e.addRoutes) {
-    const kept = (pathname, more) => ({ condition: { requestMethod: "GET", urlPattern: { pathname, search: "" }, ...more }, source: { cacheName: C } });
-    const live = (pathname) => ({ condition: { urlPattern: { pathname } }, source: "network" });
-    try {
-      e.waitUntil(
-        Promise.resolve(e.addRoutes([kept("/", { requestMode: "navigate" }), kept("/fonts/bricolage-v10.woff2"), kept("/fonts/instrument-v4.woff2"), live("/api/*"), live("/version.json"), live("/index.html")])).catch(() => {}),
-      );
-    } catch (x) {}
-  }
+  // Do not use e.addRoutes() here (iOS 27's static routing), however good it looks for speed. An iPhone does not save a
+  // helper that has routes: closing the app fully forgets it, so every opening came from the internet, nothing worked
+  // without a signal, and notifications had nothing to show them (25 to 27 Dec 2026).
   e.waitUntil(
     caches
       .open(C)
@@ -58,6 +46,11 @@ self.addEventListener("activate", (e) =>
     })(),
   ),
 );
+// how long this helper took, for the "Opening times" line in the menu
+const took = { from: performance.timeOrigin };
+self.addEventListener("message", (e) => {
+  if (e.data && e.data.took && e.ports[0]) e.ports[0].postMessage(took);
+});
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -66,7 +59,10 @@ self.addEventListener("fetch", (e) => {
   const font = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   if (!own && !font) return;
   if (own && (u.pathname.startsWith("/api") || u.pathname === "/version.json" || u.pathname === "/sw.js" || u.pathname === "/__tapped" || u.pathname === "/__badge" || u.searchParams.has("fresh"))) return;
-  const key = own && (req.mode === "navigate" || u.pathname === "/") ? "/" : req;
+  const opening = own && req.mode === "navigate";
+  const key = opening || (own && u.pathname === "/") ? "/" : req;
+  const first = opening && !took.asked;
+  if (first) Object.assign(took, { asked: Date.now(), how: req.cache });
   e.respondWith(
     caches.open(C).then(async (c) => {
       // for the app's page, always ask the server: the ordinary cache is allowed to answer with an older copy
@@ -79,8 +75,11 @@ self.addEventListener("fetch", (e) => {
           }
           return r;
         });
-      if (req.cache === "reload" || req.cache === "no-store") return fresh();
+      // Opening the app always uses the kept copy, even if the phone asks for a reload: an update puts the new version
+      // here before it reloads the page.
+      if (!opening && (req.cache === "reload" || req.cache === "no-store")) return fresh();
       const hit = await c.match(key);
+      if (first) took.found = Date.now();
       if (hit) {
         // Font files never change (a new one gets a new name). Everything else is refreshed, but a few seconds later, so
         // the phone is not downloading the whole app again while it is trying to open it.
