@@ -556,12 +556,23 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 .film .bump{animation:fbump .32s ease-in-out var(--dl) 44 alternate}
 .film .nod{animation:fbump .8s ease-in-out var(--dl) 18 alternate}
 .film .puff{opacity:0;animation:fpuff .6s linear calc(var(--w) + var(--dl)) 23}
-.film .beam{opacity:.55;animation:fin 4s ease-in calc(3s + var(--dl)) backwards}
+.film .beam{opacity:0;animation:fbeam 12.4s linear calc(3s + var(--dl)) both}
 .film .door{transform-box:fill-box;transform-origin:left;transform:scaleX(.16);animation:fdoor .6s ease-in-out calc(var(--T) - .7s + var(--dl)) backwards}
-.film .who{animation:fin .4s ease calc(var(--T) - .5s + var(--dl)) backwards}
+.film .who{opacity:0;animation:fwho 2.9s linear calc(var(--T) - .5s + var(--dl)) both}
+.film .who.stay{opacity:1;animation:fin .4s ease calc(var(--T) - .5s + var(--dl)) backwards}
+.film .cam{transform:translate(180px,174px) scale(1.9) translate(-216px,-168px);animation:fcam 2.2s ease-in-out calc(15.7s + var(--dl)) backwards}
+.film .out{opacity:0;animation:fout .2s linear calc(15.2s + var(--dl)) both}
+.film .walk{opacity:0;animation:fwalk 2.2s linear calc(15.2s + var(--dl)) both}
+.film .leg{transform-box:fill-box;transform-origin:50% 0;animation:fleg .3s ease-in-out var(--w) 60 alternate}
+.film .who .leg{animation-delay:calc(16.4s + var(--w) + var(--dl));animation-iteration-count:4}
+.film .hug{animation:fin .15s linear calc(17.3s + var(--dl)) backwards}
+.film .sway{transform-box:fill-box;transform-origin:50% 100%;animation:fsway 1.7s ease-in-out infinite alternate}
+.film .big{transform-box:fill-box;transform-origin:center;animation:fhello .6s cubic-bezier(.3,1.8,.5,1) calc(17.6s + var(--dl)) backwards,fbeat .8s ease-in-out calc(18.3s + var(--dl)) infinite alternate}
+.film .end{animation:fin .8s ease calc(15.4s + var(--dl)) backwards}
 .film .wave{transform-origin:0% 100%;animation:fwave .38s ease-in-out infinite alternate}
-.film .hello{transform-box:fill-box;transform-origin:center;animation:fhello .7s cubic-bezier(.3,1.7,.5,1) calc(var(--T) + .1s + var(--dl)) backwards}
-.film .hrt{animation:fhrt 2.4s ease-out calc(var(--T) + var(--w) + var(--dl)) infinite both}
+.film .hello{transform-box:fill-box;transform-origin:center;animation:fhello .7s cubic-bezier(.3,1.7,.5,1) calc(18s + var(--dl)) backwards}
+.film .hello.soon{animation-delay:calc(16.6s + var(--dl))}
+.film .hrt{animation:fhrt 2.4s ease-out calc(17.8s + var(--w) + var(--dl)) infinite both}
 .film .smoke{opacity:.35;transform-box:fill-box;animation:fsmoke 3.3s ease-out calc(var(--w) + var(--dl)) infinite}
 .film .tw{animation:ftw 1.4s ease-in-out calc(var(--w) + var(--dl)) infinite alternate}
 .film .mv{animation:fmv var(--t) linear calc(var(--w) + var(--dl)) infinite both}
@@ -580,6 +591,14 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 @keyframes fhrt{from{transform:translateY(6px) scale(.4);opacity:0}25%{opacity:1}to{transform:translateY(-58px) scale(1.25);opacity:0}}
 @keyframes fsmoke{from{transform:none;opacity:.5}to{transform:translate(9px,-30px) scale(2.2);opacity:0}}
 @keyframes ftw{from{opacity:.25}to{opacity:1}}
+@keyframes fbeam{0%,100%{opacity:0}35%,96%{opacity:.55}}
+@keyframes fwho{0%,14%{opacity:0;transform:none}24%,64%{opacity:1;transform:none}97%{opacity:1;transform:translateX(-17px)}100%{opacity:0;transform:translateX(-17px)}}
+@keyframes fcam{from{transform:none}}
+@keyframes fout{from{opacity:1}to{opacity:0}}
+@keyframes fwalk{0%{opacity:0;transform:translateX(-96px)}8%{opacity:1}97%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes fleg{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+@keyframes fsway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+@keyframes fbeat{to{transform:scale(1.13)}}
 @keyframes fmv{from{transform:translate(var(--fx),var(--fy));opacity:1}to{transform:translate(var(--tx),var(--ty)) rotate(var(--tr)) scale(var(--ts));opacity:var(--tf)}}
 .filmbox{display:flex;flex-direction:column;gap:12px;background:var(--field);border-radius:18px;padding:16px}
 .filmbox .lab small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
@@ -751,9 +770,9 @@ try{(function(){
     <div class="filmbox" id="f-day-box" data-own hidden>
       <div class="fld"><span class="lab">On the day<small>Only you see these choices. Your partner just sees the result on the day.</small></span></div>
       <div class="fld"><label for="f-film">Moving picture on the event page</label>
-        <select class="inp" id="f-film"><option value="auto">Suggest one from the name</option><option value="none">No moving picture</option><option value="drive">Driving home</option><option value="own">Describe my own</option></select></div>
+        <select class="inp" id="f-film"><option value="auto">Suggest one from the name</option><option value="none">No moving picture</option><option value="drive">Driving home</option><option value="own">My own, from a description</option></select></div>
       <div class="fld" id="f-film-home" hidden><label for="f-film-place">Where is home?</label><input class="inp" id="f-film-place" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Town or village"></div>
-      <div class="fld" id="f-film-own" hidden><label for="f-film-text">What should it show?</label><textarea class="inp" id="f-film-text" rows="3" maxlength="200" placeholder="e.g. a train arriving at a snowy station and two people hugging"></textarea>
+      <div class="fld" id="f-film-own" hidden><label for="f-film-text" id="f-film-ask">Describe it in your own words</label><textarea class="inp" id="f-film-text" rows="3" maxlength="200"></textarea>
         <button type="button" class="mini" id="f-film-make">Make it</button></div>
       <p class="hint" id="f-film-note"></p>
       <div id="f-film-pv"></div>
@@ -1032,9 +1051,19 @@ function filmOf(ev){
   const f=ev.film;if(f&&f.k==="none")return"";if(f&&f.k==="drive")return"drive";if(f&&f.k==="own"&&safeFilm(f.art))return"own";
   return!ev.auto&&HOMEWARD.test(ev.title||"")&&(!ev.transport||ev.transport==="car")?"drive":"";
 }
-const DRIVE=15;/* seconds from setting off to arriving */
+const DRIVE=15,HUG=18;/* seconds from setting off to arriving, and to just after the hug */
 let filmNo=0;
-function driveHome(ev){
+/* two people, feet at 0,0: on the move (legs swing) and in each other's arms */
+const SKIN="#F3C39B",STEP=(x,h,c,w)=>'<g class="leg" style="--w:'+w+'s"><path d="M'+x+" -"+h+"h3.8V-1h1.6V0H"+x+'z" fill="'+c+'"/></g>';
+const driver=()=>STEP(-3.6,17,"#2B3350",0)+STEP(-.4,17,"#222943",.3)+'<path d="M-6-37q6-3.6 12 0l.8 21.5h-13.6z" fill="#2B4BFF"/><g class="leg arm" style="--w:.3s"><path d="M-2-34h4l.6 15h-4z" fill="#1F39CC"/><circle cx=".8" cy="-18.5" r="2.2" fill="'+SKIN+'"/></g><circle cx=".8" cy="-43" r="6" fill="'+SKIN+'"/><path d="M-5.6-42q-1.5-8.5 6-8.5 6.5 0 6.6 5-4-1.6-7.2-.8-1.8 1.6-2 4.3z" fill="#4A2C1A"/>';
+const waiting=()=>STEP(-3.8,15,"#2B2F55",0)+STEP(-.2,15,"#24284A",.3)+'<path d="M-7-33q7-5 14 0l1 20h-16z" fill="#E94B7A"/><circle cy="-38.5" r="6" fill="'+SKIN+'"/><path d="M-6.5-38q-.5-8.5 6.5-8.5t6.5 8.5q-3-5-6.5-5t-6.5 5z" fill="#5B3421"/><g class="wave"><path d="M5-32l9-12 2.6 2-8.6 13z" fill="#E94B7A"/><circle cx="15.6" cy="-44" r="2.4" fill="'+SKIN+'"/></g><path d="M-6-31l-6 9 2.5 1.8 6.5-8z" fill="#E94B7A"/>';
+const hugging=()=>'<path d="M-10-17h4.2V-1.2h1.6V0h-5.8zM-5-17h4.2V-1.2h1.6V0H-5z" fill="#2B3350"/><path d="M1.6-15h4V0H0v-1.2h1.6zM6.4-15h4V0H4.8v-1.2h1.6z" fill="#2B2F55"/>'
+  +'<path d="M-10.5-35q4-4.5 9.5-2l2.5 22h-12.5z" fill="#2B4BFF"/><circle cx="-3.4" cy="-43" r="6" fill="'+SKIN+'"/><path d="M-9.6-41.5q-1.6-9 6-9 5.6 0 6.2 4.4-3.6-1-6.4-.2-2.4 1.6-2.6 5.6z" fill="#4A2C1A"/>'
+  +'<path d="M11.2-29q.6-13.5-6-14.5-5.5 0-6.5 5l6 9z" fill="#5B3421"/><path d="M.4-31.5q5-4.5 10 0l1.6 18h-13z" fill="#E94B7A"/><circle cx="3.2" cy="-37.6" r="5.7" fill="'+SKIN+'"/><path d="M-1.8-39.6q.6-5.6 6-5.6 6 .4 5.8 9.6-3.4-1.2-4.6-4.8-2.8 1.6-7.2.8z" fill="#5B3421"/>'
+  +'<g fill="none" stroke-linecap="round"><path d="M-1.3-36.4q1.2 1 2.4.1M-4.4-42.2q1 .9 2 .1" stroke="#7A3F25" stroke-width=".7"/><path d="M6.5-28.5Q-1-29.5-8.5-33.5" stroke="#CF3A68" stroke-width="4"/><path d="M-7-30.5Q1-25.5 8.5-23.5" stroke="#1F39CC" stroke-width="4.2"/></g><circle cx="-9.2" cy="-34" r="2.2" fill="'+SKIN+'"/><circle cx="9.8" cy="-23.2" r="2.3" fill="'+SKIN+'"/>';
+function driveHome(ev,gone){
+  /* an ending made from the person's own words takes the place of the hug */
+  const end=ev.film&&ev.film.k==="drive"&&ev.film.art?safeFilm(ev.film.art):"";
   const n="fm"+(++filmNo),{town,cy,wales}=homeTown(ev),L=2000,place=town||"Home",mon=new Date(ev.y||2000,(ev.m||1)-1,ev.d||1).getMonth();
   const T=(x,y,size,s,fill,w,more)=>'<text x="'+x+'" y="'+y+'" font-size="'+Math.min(size,w/(Math.max(3,s.length)*.6)).toFixed(1)+'" fill="'+fill+'"'+(more||"")+">"+esc(s)+"</text>";
   /* rolling ground: a line of hills long enough for its share of the journey */
@@ -1050,7 +1079,8 @@ function driveHome(ev){
   const stars='<g class="dusk"><path d="M306 21a15.500 15.500 0 1 0 17 23 13 13 0 0 1-17-23z" fill="#FFF3CF"/>'+[[24,30],[62,58],[104,22],[148,70],[30,88],[196,86],[262,24],[338,82],[232,64],[86,92]].map(([x,y],i)=>'<circle class="tw" style="--w:'+(i%5)*.4+'s" cx="'+x+'" cy="'+y+'" r="'+(i%3?1.1:1.7)+'" fill="#fff"/>').join("")+"</g>";
   const near=[-1330,-1150,-930,-700,-520,-330,-150].map((x,i)=>sheep(x,150+(i%3)*7,.75+(i%2)*.2)).join("");
   const lights=mon===11||mon===0?Array.from({length:13},(_,i)=>'<circle class="tw" style="--w:'+(i%4)*.35+'s" cx="'+(208+i*10.6).toFixed(1)+'" cy="'+(118+3.5*Math.sin(i*1.57)).toFixed(1)+'" r="2.3" fill="'+["#FF5B6E","#FFD23F","#5BD6A0","#6FB7FF"][i%4]+'"/>').join(""):"";
-  return'<svg viewBox="0 0 360 240"><defs><linearGradient id="'+n+'s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4E9E"/><stop offset=".45" stop-color="#D9728C"/><stop offset=".78" stop-color="#FFB877"/></linearGradient><linearGradient id="'+n+'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D1238"/><stop offset=".8" stop-color="#2C2F6E"/></linearGradient><linearGradient id="'+n+'b"><stop offset="0" stop-color="#FFF0B8" stop-opacity=".75"/><stop offset="1" stop-color="#FFF0B8" stop-opacity="0"/></linearGradient><radialGradient id="'+n+'g"><stop offset="0" stop-color="#FFD98A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient></defs>'
+  const big=T(180,34,28,wales?"Croeso adref!":"Welcome home!","#fff",330);
+  return'<svg viewBox="0 0 360 240"><defs><linearGradient id="'+n+'s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4E9E"/><stop offset=".45" stop-color="#D9728C"/><stop offset=".78" stop-color="#FFB877"/></linearGradient><linearGradient id="'+n+'n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D1238"/><stop offset=".8" stop-color="#2C2F6E"/></linearGradient><linearGradient id="'+n+'b"><stop offset="0" stop-color="#FFF0B8" stop-opacity=".75"/><stop offset="1" stop-color="#FFF0B8" stop-opacity="0"/></linearGradient><radialGradient id="'+n+'g"><stop offset="0" stop-color="#FFD98A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD98A" stop-opacity="0"/></radialGradient></defs><g class="'+(end?"":"cam")+'">'
     /* sky: the sun goes down on the way */
     +'<rect width="360" height="240" fill="url(#'+n+'s)"/><g class="sun"><circle cx="112" cy="196" r="44" fill="#FFD98A" opacity=".35"/><circle cx="112" cy="196" r="26" fill="#FFE9B0"/></g><rect class="dusk" width="360" height="240" fill="url(#'+n+'n)"/>'
     +"<g"+go(.05)+'><path d="M-140 70q14-12 28-3 12-12 26 0 16-3 16 9h-82q-2-8 12-6zM10 50q12-10 24-3 10-10 22 0 14-3 14 8H0q-2-7 10-5z" fill="#FFE3D3" opacity=".55"/></g>'
@@ -1071,21 +1101,24 @@ function driveHome(ev){
     +[0,1,2].map(i=>'<circle class="smoke" style="--w:'+i*1.1+'s" cx="311" cy="54" r="5" fill="#fff"/>').join("")
     +'<path d="M196 116L226 78H322L350 116z" fill="#3D3F5C"/><rect x="205" y="114" width="136" height="74" fill="#FFF4E2"/><rect x="205" y="112" width="136" height="4" fill="#5A5D80"/>'+lights
     +win(268,134)+win(306,134)+'<rect x="222" y="138" width="30" height="50" fill="#FFDf96"/><rect x="219" y="135" width="36" height="4" fill="#7A4A2B"/>'
-    +'<g class="who"><g transform="translate(238,188)"><path d="M-4-14h3.4V0H-4zM.8-14h3.4V0H.8z" fill="#2B2F55"/><path d="M-7-33q7-5 14 0l1 20h-16z" fill="#E94B7A"/><circle cy="-38.5" r="6" fill="#F3C39B"/><path d="M-6.5-38q-.5-8.5 6.5-8.5t6.5 8.5q-3-5-6.5-5t-6.5 5z" fill="#5B3421"/><g class="wave"><path d="M5-32l9-12 2.6 2-8.6 13z" fill="#E94B7A"/><circle cx="15.6" cy="-44" r="2.4" fill="#F3C39B"/></g><path d="M-6-31l-6 9 2.5 1.8 6.5-8z" fill="#E94B7A"/></g></g>'
     +'<g class="door"><rect x="222" y="138" width="30" height="50" fill="#C8322F"/><rect x="226" y="143" width="22" height="15" rx="1.5" fill="#A32522"/><rect x="226" y="163" width="22" height="19" rx="1.5" fill="#A32522"/><circle cx="246" cy="161" r="1.8" fill="#FFD98A"/></g>'
+    +'<g class="who'+(end?" stay":"")+'"><g transform="translate(238,188)">'+waiting()+'</g></g>'
     +'<path d="M206 188q8-14 15 0zM256 188q7-12 13 0zM326 188q9-15 17 0z" fill="#245A40"/></g>'
+    +(end?"":'<g transform="translate(207,188)"><g class="walk">'+driver()+'</g></g><g transform="translate(214,188)"><g class="hug"><g class="sway">'+hugging()+"</g></g></g>")
     /* the car stays put and the world goes by */
     +'<g class="car"><g transform="translate(24,154) scale(1.22)"><path class="beam" d="M108 27L182 12V50L108 34z" fill="url(#'+n+'b)"/><ellipse cx="56" cy="54" rx="58" ry="4" fill="#0B0D22" opacity=".35"/>'
     +[0,1,2].map(i=>'<circle class="puff" style="--w:'+i*.2+'s" cx="-4" cy="40" r="4" fill="#E8EAF5"/>').join("")
     +'<g class="bump"><path d="M30-3h44v2.5H30z" fill="#2B2D42"/><rect x="33" y="-17" width="20" height="14" rx="2.5" fill="#8A5A34"/><path d="M40-19h6v3h-6zM33-11h20v1.8H33z" fill="#5E3A1F"/><rect x="56" y="-14" width="15" height="11" fill="#2FA37A"/><path d="M62.3-14h2.5v11h-2.5zM56-9.5h15v2H56zM63.5-14q-7-6-5-1zM63.5-14q7-6 5-1z" fill="#FFD23F"/>'
     +'<path d="M2 36V24q0-9 11-11l9-1.5Q33-1 48-1h17q14 0 26 14.5l12 2.5q7 2 7 9v10q0 4-4 4H6q-4 0-4-3z" fill="#E2402F"/><path d="M2 30h108v5q0 4-4 4H6q-4 0-4-3z" fill="#B52C20"/>'
-    +'<path d="M29 13q8-10 19-10h4v11H28.5z" fill="#BFE3F5"/><path d="M57 3h8q11 0 20 11H57z" fill="#BFE3F5"/><g class="nod"><path d="M60 14q0-4 5-4.5 6 0 6.5 4.5z" fill="#2B4BFF"/><circle cx="66.5" cy="6.8" r="4" fill="#F3C39B"/><path d="M62.3 6.5q-.4-5 4.4-5t4.4 3.6q-3-1.2-5-.6-1.6 1.4-2 3z" fill="#4A2C1A"/></g><path d="M74 14l3-5 1.3.8-2.6 4.2z" fill="#1C1B2B"/>'
+    +'<path d="M29 13q8-10 19-10h4v11H28.5z" fill="#BFE3F5"/><path d="M57 3h8q11 0 20 11H57z" fill="#BFE3F5"/><g class="'+(end?"":"out")+'"><g class="nod"><path d="M60 14q0-4 5-4.5 6 0 6.5 4.5z" fill="#2B4BFF"/><circle cx="66.5" cy="6.8" r="4" fill="#F3C39B"/><path d="M62.3 6.5q-.4-5 4.4-5t4.4 3.6q-3-1.2-5-.6-1.6 1.4-2 3z" fill="#4A2C1A"/></g></g><path d="M74 14l3-5 1.3.8-2.6 4.2z" fill="#1C1B2B"/>'
     +'<rect x="59" y="18" width="8" height="2" rx="1" fill="#8E2118"/><path d="M103 21q7 1 7 7h-6z" fill="#FFF3C4"/><path d="M2 21h5v6H2z" fill="#FFB03A"/></g>'+wheel(26)+wheel(88)+"</g></g>"
     /* something close by, passing quickly */
     +"<g"+go(1.45)+'>'+[-2500,-1900,-1420,-900,-430].map((x,i)=>'<path d="M'+x+" 246q6-"+(20+i%2*6)+" 24-14 8-14 22-3 18-8 22 6 12-2 14 11z\" fill=\"#173A2D\"/>").join("")+"</g>"
     /* arrived */
-    +heart(238,132,1.3,0,"#FF5B7F")+heart(252,128,1,.8,"#FF8FA8")+heart(228,130,.9,1.6,"#FFD23F")
-    +'<g class="hello">'+(wales?T(180,34,28,"Croeso adref!","#fff",330)+T(180,55,16,"Welcome home!","#FFE9B0",300):T(180,42,28,"Welcome home!","#fff",330))+"</g></svg>";
+    +(end?"":'<g transform="translate(213,131)"><path class="big" d="M0 7C-15-5-10-16 0-9 10-16 15-5 0 7z" fill="#FF4F74"/></g>'+heart(202,136,.8,.4,"#FF8FA8")+heart(224,134,.7,1.2,"#FFD23F")+heart(213,130,.6,2,"#FF8FA8"))+"</g>"
+    /* the person's own ending fades in over the arrival, its clock starting then */
+    +(end?'<g class="end"><g style="--dl:'+(DRIVE+.7-gone).toFixed(2)+'s">'+ownFilm(end).replace("<svg ",'<svg width="360" height="240" preserveAspectRatio="xMidYMid slice" ')+"</g></g>":"")
+    +'<g class="hello'+(end?" soon":"")+'" stroke="#141A40" stroke-width="5" stroke-linejoin="round" paint-order="stroke">'+big+(wales?T(180,55,16,"Welcome home!","#FFE9B0",300):"")+"</g></svg>";
 }
 /* a picture made from the person's own words: the same strict filter as the posters, with colours and a few set movements */
 const PAIR=/^-?\d{1,3}(?:\.\d)? -?\d{1,3}(?:\.\d)?$/,FILM_FILL=/^#[0-9a-fA-F]{6}$/;
@@ -1107,7 +1140,7 @@ function ownFilm(art){
 const filmAt={};let filmEnd=0;
 function filmHTML(ev,id){
   const k=filmOf(ev);if(!k)return"";const t0=filmAt[id]||(filmAt[id]=Date.now());
-  return'<div class="film" role="img" aria-label="'+(k==="drive"?"A car driving home at dusk and arriving at a lit house":esc("A moving picture: "+(ev.film.text||ev.title)))+'" style="--dl:-'+((Date.now()-t0)/1000).toFixed(2)+'s">'+(k==="drive"?driveHome(ev):ownFilm(ev.film.art))+"</div>";
+  return'<div class="film" role="img" aria-label="'+(k==="drive"?"A car driving home at dusk, arriving at a lit house, and a hug on the doorstep":esc("A moving picture: "+(ev.film.text||ev.title)))+'" style="--dl:-'+((Date.now()-t0)/1000).toFixed(2)+'s">'+(k==="drive"?driveHome(ev,(Date.now()-t0)/1000):ownFilm(ev.film.art))+"</div>";
 }
 /* two friendly toots as the car sets off; being part of the tap that opened the page, it also lets the fanfare sound later */
 function toot(){
@@ -1121,7 +1154,7 @@ function toot(){
 function theDay(ev){
   clearTimeout(filmEnd);const k=filmOf(ev);
   if(k){filmAt[ev.id]=Date.now();if(openId===ev.id)renderDetail(ev)}
-  if(k==="drive"&&!reduced){thaw();cancelAnimationFrame(raf);const cv=$("fx");cv.width=cv.width;toot();filmEnd=setTimeout(()=>{if(openId===ev.id&&!$("detail").hidden){celebrate(ev);fanfare()}},(DRIVE+.3)*1000)}
+  if(k==="drive"&&!reduced){thaw();cancelAnimationFrame(raf);const cv=$("fx");cv.width=cv.width;toot();filmEnd=setTimeout(()=>{if(openId===ev.id&&!$("detail").hidden){celebrate(ev);fanfare()}},HUG*1000)}
   else{celebrate(ev);fanfare()}
 }
 /* split a poster title over one to three lines of roughly equal length, never cutting a word */
@@ -1663,41 +1696,60 @@ function syncForm(){
   $("f-ppv").innerHTML=posterHTML({title:pEv.title,icon:"",scene:pEv.scene,art:pEv.art},false)+"<span><b>"+esc(own?"Your own picture":sName)+"</b><small>"+(own?"Drawn from your words"+(draft.artText?": “"+esc(draft.artText)+"”.":"."):autoPick?($("f-title").value.trim()?"Suggested from the words in the name. It changes as you type; pick another below if you prefer.":"Type a name and a poster is suggested here."):"Your choice. Pick Suggest one from the name to go back to suggestions.")+"</small></span>";p.lastElementChild.textContent=$("f-title").value.trim()||"Your countdown";
 }
 /* the "On the day" box */
-let filmNote="",filmShown="";
-const draftFilm=()=>{const k=$("f-film").value;return k==="none"?{k}:k==="drive"?Object.assign({k},$("f-film-place").value.trim()?{place:$("f-film-place").value.trim()}:{}):k==="own"&&draft.film?{k,text:draft.filmText||"",art:draft.film}:null};
+let filmNote="",filmShown="",filmFor="",filmGaveUp="";
+/* the words describe a whole picture ("own") or how the drive home ends ("end"); each keeps its own words and drawing */
+const draftFilm=()=>{const k=$("f-film").value,own=draft.films.own,end=draft.films.end,place=$("f-film-place").value.trim();
+  if(k==="none")return{k};
+  if(k==="own")return own.art?{k,text:own.made,art:own.art}:null;
+  return k==="drive"?Object.assign({k},place?{place}:{},end.art?{text:end.made,art:end.art}:{}):null};
 const draftDay=()=>({id:"preview",title:$("f-title").value,transport:draft.transport,loc:$("f-loc").value,addr:locPick&&locPick.addr||"",film:draftFilm(),y:+($("f-date").value||"").slice(0,4)||0,m:+($("f-date").value||"").slice(5,7)||1,d:1});
 function syncDay(){
   $("f-day-box").hidden=!isAdmin;if(!isAdmin)return;
-  const pick=$("f-film").value,ev=draftDay(),k=pick==="own"?(draft.film?"own":""):filmOf(ev),h=homeTown(Object.assign({},ev,{film:null}));
-  $("f-film-home").hidden=k!=="drive";$("f-film-own").hidden=pick!=="own";$("f-film-play").hidden=!k;
+  const pick=$("f-film").value,ev=draftDay(),k=pick==="own"?(draft.films.own.art?"own":""):filmOf(ev),h=homeTown(Object.assign({},ev,{film:null})),drive=k==="drive";
+  const now4=pick==="none"?"":drive?"end":"own";
+  if(now4!==filmFor){filmFor=now4;if(now4)$("f-film-text").value=draft.films[now4].text}
+  const mine=draft.films[now4]||{};
+  $("f-film-home").hidden=!drive;$("f-film-own").hidden=!now4;$("f-film-play").hidden=!k;
   $("f-film-place").placeholder=h.town||"Town or village";
-  if(!$("f-film-make").disabled)$("f-film-make").textContent=draft.film?"Make it again":"Make it";
-  $("f-film-note").textContent=filmNote||(pick==="own"?(draft.film?"Made from your words. Preview it, or make it again for a different version.":"Describe it in a sentence and the app makes an animated drawing. It takes about 20 seconds."):pick==="auto"?(k?"Suggested from the name: Driving home.":"Nothing suggested for this name, so there is no moving picture."):k==="drive"?"The town goes on the road signs. Towns in Wales get Welsh signs too.":"");
+  $("f-film-ask").textContent=drive?"How should it end? Use your own words":"Describe it in your own words";
+  $("f-film-text").placeholder=drive?"Leave empty for the two of you hugging at the door":"e.g. a train arriving at a snowy station and two people hugging";
+  if(!$("f-film-make").disabled)$("f-film-make").textContent=mine.art?"Make it again":drive?"Make this ending":"Make it";
+  $("f-film-make").hidden=drive&&!$("f-film-text").value.trim();
+  $("f-film-note").textContent=filmNote||(!now4?"":mine.art?(drive?"The drive now ends your way. Clear the words to go back to the hug.":"Made from your words. Preview it, or make it again for a different version."):
+    drive?(pick==="auto"?"Suggested from the name: Driving home. ":"")+"It ends with a hug at the door, unless you describe something else. The town goes on the road signs.":
+    "The app makes an animated drawing from your words. It takes up to half a minute.");
   $("f-conf-yes").setAttribute("aria-pressed",!draft.noconf);$("f-conf-no").setAttribute("aria-pressed",!!draft.noconf);
   const now=k?JSON.stringify([k,ev.film,h]):"";if(filmShown&&filmShown!==now)hideFilm();
 }
 function hideFilm(){filmShown="";$("f-film-pv").innerHTML="";$("f-film-play").textContent="Preview"}
-function playFilm(){
+function playFilm(nearEnd){
   const ev=draftDay(),k=filmOf(ev);if(!k)return;
-  delete filmAt.preview;$("f-film-pv").innerHTML=filmHTML(ev,"preview");$("f-film-play").textContent="Play it again";
+  if(nearEnd===true)filmAt.preview=Date.now()-12500;else delete filmAt.preview;/* a new ending is shown from just before the car arrives */
+  $("f-film-pv").innerHTML=filmHTML(ev,"preview");$("f-film-play").textContent="Play it again";
   filmShown=JSON.stringify([k,ev.film,homeTown(Object.assign({},ev,{film:null}))]);
 }
 $("f-film").addEventListener("change",()=>{filmNote="";syncForm()});
+$("f-film-text").addEventListener("input",()=>{const f=draft.films[filmFor];if(!f)return;f.text=$("f-film-text").value;filmNote="";if(!f.text.trim())f.art=f.made="";syncDay()});
 $("f-film-place").addEventListener("input",()=>{if($("f-film").value==="auto")$("f-film").value="drive";syncDay()});/* naming the town is choosing the drive */
 $("f-film-play").addEventListener("click",playFilm);
 $("f-conf-yes").addEventListener("click",()=>{draft.noconf=false;syncDay()});
 $("f-conf-no").addEventListener("click",()=>{draft.noconf=true;syncDay()});
-$("f-film-make").addEventListener("click",async()=>{
-  const words=$("f-film-text").value.replace(/\s+/g," ").trim(),btn=$("f-film-make"),mine=draft;
+/* words typed but not yet made into a picture */
+const filmWaiting=()=>{const f=isAdmin&&draft.films[filmFor],w=f?f.text.replace(/\s+/g," ").trim():"";return w.length>2&&w!==f.made&&w!==filmGaveUp?w:""};
+async function makeFilm(){
+  const kind=filmFor,f=draft.films[kind],words=$("f-film-text").value.replace(/\s+/g," ").trim(),btn=$("f-film-make"),mine=draft;
+  if(!f||btn.disabled)return;
   if(words.length<3){filmNote="Describe it first, in a few words or a sentence.";syncDay();$("f-film-text").focus();return}
-  btn.disabled=true;btn.textContent="Making it...";filmNote="Making your moving picture. This takes about 20 seconds...";syncDay();let art="";
+  btn.disabled=true;btn.textContent="Making it...";filmNote=(kind==="end"?"Making your ending":"Making your moving picture")+". This takes up to half a minute...";syncDay();let art="";
   try{
-    const d=await api("POST","draw",{text:words,title:$("f-title").value.trim(),film:true});art=safeFilm(d.art);
+    const d=await api("POST","draw",{text:words,title:$("f-title").value.trim(),film:true,end:kind==="end"});art=safeFilm(d.art);
     if(mine!==draft)return;
-    if(art){draft.film=art;draft.filmText=words;filmNote=""}else filmNote=ART_MSG[d.error]||"That did not work. Try again.";
+    if(art){f.art=art;f.text=f.made=words;filmNote="";
+      if($("f-film").value!=="none")$("f-film").value=kind==="end"?"drive":"own"}else filmNote=ART_MSG[d.error]||"That did not work. Try again.";
   }catch(e){filmNote=e.code==="offline"?"This needs a connection. Try again when you are online.":e.code==="busy"?ART_MSG.busy:"That did not work. Check your connection and try again."}
-  finally{if(mine===draft){btn.disabled=false;syncDay();if(art)playFilm()}}
-});
+  finally{if(mine===draft){btn.disabled=false;filmGaveUp=art?"":words;syncDay();if(art&&filmFor===kind)playFilm(kind==="end")}}
+}
+$("f-film-make").addEventListener("click",makeFilm);
 function openEditor(ev,from){
   if(!canWrite)return;
   buildForm();
@@ -1712,8 +1764,8 @@ function openEditor(ev,from){
   $("f-by").value=ev&&profiles[ev.by]?ev.by:"";
   if(ev&&ev.createdAt){const c=new Date(ev.createdAt);$("f-added").value=c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate())}else $("f-added").value="";
   draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:ev.auto?"":safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};
-  {const f=ev&&!ev.auto&&ev.film||null;draft.noconf=!!(ev&&ev.noconf);draft.film=f&&f.k==="own"?safeFilm(f.art):"";draft.filmText=f&&f.text||"";
-    $("f-film").value=f&&f.k&&(f.k!=="own"||draft.film)?f.k:"auto";$("f-film-place").value=f&&f.place||"";$("f-film-text").value=draft.filmText;$("f-film-make").disabled=false;filmNote="";hideFilm()}
+  {const f=ev&&!ev.auto&&ev.film||null;draft.noconf=!!(ev&&ev.noconf);const had=k=>{const art=f&&f.k===k?safeFilm(f.art):"",text=art&&f.text||"";return{art,text,made:text}};draft.films={own:had("own"),end:had("drive")};filmFor=filmGaveUp="";
+    $("f-film").value=f&&f.k&&(f.k!=="own"||draft.films.own.art)?f.k:"auto";$("f-film-place").value=f&&f.place||"";$("f-film-text").value="";$("f-film-make").disabled=false;filmNote="";hideFilm()}
   $("f-art-text").value=draft.artText;artNote="";$("f-art-go").disabled=false;$("f-art-go").textContent=draft.art?"Draw it again":"Draw it";
   $("form-title").textContent=ev?(ev.auto?"Change how it looks":"Edit date"):"New date";$("form").classList.toggle("autoedit",!!(ev&&ev.auto));
   $("f-title").value=ev?ev.title:"";
@@ -1831,6 +1883,14 @@ $("form").addEventListener("submit",async e=>{
   let y,m,d=1;
   if(draft.mode==="day"){const v=$("f-date").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return fail("Pick the date, or choose No, just the month.");[y,m,d]=v.split("-").map(Number)}
   else{y=+$("f-year").value;m=+$("f-month").value}
+  /* described but not made yet: make it now and show it, rather than lose the words */
+  if(isAdmin&&$("f-film-make").disabled)return fail("Your moving picture is still being made. Tap Save when it appears.");
+  if(filmWaiting()){
+    const mine=draft,btn=$("f-save"),was=btn.textContent;btn.disabled=true;btn.textContent="Making your picture...";await makeFilm();
+    if(mine!==draft)return;btn.disabled=false;btn.textContent=was;
+    if(filmGaveUp)return fail("Your moving picture could not be made. Tap Save again to save without it.");
+    $("f-day-box").scrollIntoView({block:"center",behavior:reduced?"auto":"smooth"});return fail("Here is your moving picture. Tap Save to keep it.");
+  }
   const old=editing&&events.find(x=>x.id===editing);
   if(!old&&!me){
     const who=$("f-who").value;
@@ -2096,7 +2156,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798298732";
+const BUILD="1798330879";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}

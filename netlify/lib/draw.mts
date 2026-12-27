@@ -1,10 +1,10 @@
 // Asks the AI model to draw a poster picture from a few words, then passes the result through the safety filter.
 // The model is reached through Netlify's AI Gateway, which supplies the credentials; nothing is stored there.
-import { ART_BRIEF, FILM_BRIEF, countShapes, sanitizeArt, sanitizeFilm } from "./art.mts";
+import { ART_BRIEF, ENDING_BRIEF, FILM_BRIEF, countShapes, sanitizeArt, sanitizeFilm } from "./art.mts";
 
 export type Drawn = { ok: true; art: string; usage?: { input: number; output: number } } | { ok: false; why: "off" | "busy" | "slow" | "refused" | "empty" | "failed" };
 
-export async function drawArt(words: string, eventName = "", film = false): Promise<Drawn> {
+export async function drawArt(words: string, eventName = "", film = false, ending = false): Promise<Drawn> {
   if (!process.env.ANTHROPIC_API_KEY) return { ok: false, why: "off" }; // the gateway is not active for this site
   const { default: Anthropic } = await import("@anthropic-ai/sdk"); // loaded only when a picture is being drawn
   const client = new Anthropic();
@@ -15,7 +15,7 @@ export async function drawArt(words: string, eventName = "", film = false): Prom
         max_tokens: film ? 12000 : 8000,
         output_config: { effort: "low" }, // a small drawing: keeps it quick, well inside the function's time limit
         system: film ? FILM_BRIEF : ART_BRIEF,
-        messages: [{ role: "user", content: (film ? "Make a moving picture of: " : "Draw: ") + words + (eventName ? "\n(It is for an event called: " + eventName + ")" : "") }],
+        messages: [{ role: "user", content: (film ? (ending ? ENDING_BRIEF : "Make a moving picture of: ") : "Draw: ") + words + (eventName ? "\n(It is for an event called: " + eventName + ")" : "") }],
       },
       { timeout: 50_000, maxRetries: 0 },
     );

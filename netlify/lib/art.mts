@@ -138,3 +138,10 @@ Your output is inserted directly inside an existing <svg viewBox="0 0 320 200"> 
 
 For a sense of the format only (do not reuse this scene), a boat at sea could be:
 <rect width="320" height="200" fill="#8FD3F4"/><g from="0 0" to="0 -4" time="4" way="back"><circle cx="250" cy="48" r="22" fill="#FFD23F"/></g><g from="-360 0" to="0 0" time="7" way="once"><g turn="5" time="1.6" way="back"><path d="M110 130h90l-14 26h-62z" fill="#D8432F"/><path d="M152 60v66h44z" fill="#FFF6E0"/><rect x="148" y="54" width="4" height="78" fill="#5A3A22"/></g></g><g from="0 0" to="-160 0" time="6" way="loop"><path d="M0 150q20-10 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0V200H0z" fill="#2B6FB3"/></g>`;
+
+/** Goes before the person's words when they describe how the built-in drive home should end. */
+export const ENDING_BRIEF = `This is the closing scene of a short film. So far, a red car with a brown suitcase and a green present on its roof has driven home through hills at dusk. It is now night, and the car has just stopped outside a small cream house with a dark slate roof, a red front door, warm lit windows and fairy lights along the gutter. The driver has short brown hair and a blue jacket. The person at the door has long brown hair and a pink coat.
+
+Continue from there. Keep the night sky, the house, the car and the two people looking as described unless the words below ask for something different, and draw the people large enough to enjoy, at least a third of the height of the picture. What is described should happen within the first 4 seconds and then carry on gently. Nothing important in the top quarter, because a title appears there.
+
+The ending to show: `;
