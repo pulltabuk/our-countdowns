@@ -197,7 +197,7 @@ export default async (req: Request, context: Context) => {
   }
 
   // Draw a poster picture from a few words, or make a moving picture for the day itself (the administrator's to make).
-  // Each uses a little of the site's AI allowance, so there is a daily cap: a new film counts as three drawings.
+  // Each uses a little of the site's AI allowance, so there is a daily cap: a new film counts as five drawings, a change to one as two.
   if (head === "draw" && req.method === "POST") {
     const b = (await req.json().catch(() => ({}))) as { text?: unknown; title?: unknown; film?: unknown; end?: unknown; art?: unknown; change?: unknown };
     const film = !!b.film;
@@ -206,9 +206,9 @@ export default async (req: Request, context: Context) => {
     const words = tidy(b.text, film ? 400 : 80), change = film ? tidy(b.change, 300) : "", art = change ? FILM.clean(String(b.art ?? "")) : "";
     if (art ? change.length < 3 : words.length < 3) return json({ error: "short" });
     const dayKey = "draw/" + new Date().toISOString().slice(0, 10);
-    const used = Number(await s.get(dayKey)) || 0;
-    if (used >= 40) return json({ error: "limit" });
-    await s.set(dayKey, String(used + (film && !art ? 3 : 1)));
+    const used = Number(await s.get(dayKey)) || 0, cost = !film ? 1 : art ? 2 : 5;
+    if (used + cost > 40) return json({ error: "limit" });
+    await s.set(dayKey, String(used + cost));
     if (!film) {
       const drawn = await drawArt(words, str(b.title, 60).trim());
       return drawn.ok ? json({ art: drawn.art, words }) : json({ error: drawn.why });

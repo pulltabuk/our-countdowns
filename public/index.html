@@ -611,6 +611,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 .filmbox .seg{background:var(--surface)}.filmbox .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .filmbox .film{margin:5px}
 .filmrow{display:flex;flex-wrap:wrap;gap:8px}
+.filmbox>.mini,.filmbox .fld>.mini{text-align:center;justify-content:center}
 /* while a picture is being made: a line that fills quickly at first and then ever more slowly */
 .filmbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.filmbar i{display:block;height:100%;border-radius:3px;background:var(--fg);transform-origin:0 0;animation:fbar 200s cubic-bezier(.08,.5,.3,1) both}
 @keyframes fbar{from{transform:scaleX(.02)}to{transform:scaleX(.97)}}
@@ -1171,17 +1172,22 @@ function read(raw,notes,ours){
     const kind=m[2].toLowerCase(),spec=Object.prototype.hasOwnProperty.call(KIND,kind)?KIND[kind]:null,top=open[open.length-1];
     if(!spec){if(kind!=="svg")say("<"+kind+"> is not allowed and was removed");continue}
     if(m[1]){if(kind==="g"&&open.length>1)open.pop();continue}
-    const at={},attr=/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;let a;
+    const at={},pass={...top.pass},attr=/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;let a;
     while((a=attr.exec(m[3]))){
-      const name=a[1].toLowerCase(),v=(a[2]!=null?a[2]:a[3]||"").replace(/\s+/g," ").trim();if(Object.prototype.hasOwnProperty.call(at,name))continue;
+      const name=a[1].toLowerCase();let v=(a[2]!=null?a[2]:a[3]||"").replace(/\s+/g," ").trim();if(Object.prototype.hasOwnProperty.call(at,name))continue;
+      if(kind==="g"&&/^(fill|stroke|stroke-width)$/.test(name)){if(paint[name].test(v))pass[name]=v;continue}/* a group's colours are handed to the shapes in it */
       if(!Object.prototype.hasOwnProperty.call(spec.a,name)){if(!/^(stroke-line|text-|font-)/.test(name))say(name+" is not allowed on <"+kind+"> and was removed");continue}
+      if(name==="at"&&num.test(v)){/* only half a position: stand it level with its neighbours */
+        const near=[...src.matchAll(/\sat\s*=\s*["']\s*[-\d.]+[ ,]+([-\d.]+)\s*["']/g)],y=(near.find(n=>n.index>m.index)||near[near.length-1]||[0,"178"])[1];
+        say('at="'+v+'" on <'+kind+"> needs two numbers, x and y; y was taken to be "+y);v+=" "+y}
       if(spec.a[name].test(v))at[name]=v;else say(name+'="'+v.slice(0,30)+'" on <'+kind+"> is not a valid value and was removed");
     }
     const len=m[0].length;
     if(kind==="g"){
       if(m[4])continue;const moving=Object.keys(at).some(k=>move[k]),keep=top.keep&&(ours||open.length<=MOST.deep&&(!moving||moves<MOST.moves));
       if(!keep)say("too many moving groups or groups too deeply nested: some were removed");
-      const node=["g",at,[]];open.push({k:node[2],keep});if(keep){top.k.push(node);if(moving)moves++;size+=len+4}continue}
+      const node=["g",at,[]];open.push({k:node[2],keep,pass});if(keep){top.k.push(node);if(moving)moves++;size+=len+4}continue}
+    if(!spec.part)for(const n in pass)if(!(n in at))at[n]=pass[n];
     if((spec.need||[]).some(n=>!(n in at))){say("a <"+kind+"> without a valid "+spec.need.join(", ")+" was removed");continue}
     let words=null;
     if(kind==="text"){if(m[4])continue;const e=src.indexOf("<",tag.lastIndex);words=src.slice(tag.lastIndex,e<0?src.length:e).replace(/&amp;|&/g,"and").replace(/[^\p{L}\p{M}\p{N}\p{Extended_Pictographic} .,!?'’:()+£€%\/♥-]/gu,"").replace(/\s+/g," ").trim().slice(0,40);if(!words)continue}
@@ -1894,14 +1900,14 @@ function syncDay(){
   $("f-film-ask").textContent=drive?"How should it end? Use your own words":"Describe it in your own words";
   $("f-film-text").placeholder=drive?"Leave empty for the two of you hugging at the door":"e.g. a train arriving at a snowy station and two people hugging";
   const busy=$("f-film-make").disabled,other=$("f-film-text").value.replace(/\s+/g," ").trim()!==mine.made;
-  if(!busy){$("f-film-make").textContent=mine.art?(other?"Make it from these words":"Make a fresh one"):drive?"Make this ending":"Make it";$("f-film-amend-go").textContent="Change it"}
+  if(!busy){$("f-film-make").textContent=mine.art?(other?"Make it from these words":"Make a fresh one"):drive?"Make this ending":"Make it";$("f-film-amend-go").textContent="Change it";$("f-film-make").classList.toggle("ghost",!!mine.art&&!other)}
   $("f-film-amend").hidden=!mine.art||busy&&filmStage!=="change";$("f-film-amend-go").disabled=busy;
   $("f-film-undo").hidden=!mine.prev||busy;$("f-film-undo").textContent=mine.prev&&mine.prev.newer?"Use the newer one again":"Go back to the one before";
   $("f-film-make").hidden=drive&&!$("f-film-text").value.trim();
   $("f-film-amend-note").innerHTML=changeNote;
   $("f-film-note").innerHTML=filmNote||(!now4?"":mine.art?(drive?"The drive now ends your way. Clear the words to go back to the hug, or change part of it in the box below.":"Made from your words. To change part of it, use the box below the picture."):
     drive?(pick==="auto"?"Suggested from the name: Driving home. ":"")+"It ends with a hug at the door, unless you describe something else. The town goes on the road signs.":
-    "The app makes a short animated film from your words. The more you say (who, where, what happens, the weather, the ending), the better. It takes a minute or two.");
+    "The app makes a short animated film from your words. The more you say (who, where, what happens, the weather, the ending), the better. It takes one to three minutes.");
   $("f-conf-yes").setAttribute("aria-pressed",!draft.noconf);$("f-conf-no").setAttribute("aria-pressed",!!draft.noconf);
   const now=k?JSON.stringify([k,ev.film,h]):"";if(filmShown&&filmShown!==now)hideFilm();
 }
@@ -1926,7 +1932,7 @@ const changeWaiting=()=>{const f=isAdmin&&draft.films[filmFor],w=f&&f.art?filmTy
 async function awaitFilm(ask,mine,stage){
   const until=Date.now()+9e5,d=await api("POST","draw",Object.assign({film:true,title:$("f-title").value.trim()},ask));
   if(!d.job)return d;
-  for(let tries=0;Date.now()<until&&mine===draft;){
+  for(let tries=0;Date.now()<until&&mine===draft&&!$("editor").hidden;){
     await new Promise(done=>setTimeout(done,3000));
     try{const j=await api("GET","draw/"+d.job);tries=0;if(j.state==="done"||j.state==="failed")return j;stage(j.state)}
     catch(e){if(e.code!=="offline"&&++tries>4)throw e}
@@ -1942,7 +1948,7 @@ async function makeFilm(change){
   if((change?what:words).length<3){note(change?"Say what you would like changed, in a few words.":"Describe it first, in a few words or a sentence.");syncDay();$(change?"f-film-change":"f-film-text").focus();return}
   const say=t=>{note(t+'<span class="filmbar" style="display:block;margin-top:8px"><i></i></span>');syncDay()};
   btn.disabled=true;filmStage=change?"change":"make";$(change?"f-film-amend-go":"f-film-make").textContent=change?"Changing it...":"Making it...";changeNote=filmNote="";
-  say((change?"Making your change":kind==="end"?"Making your ending":"Making your moving picture")+". This takes a minute or two. Your phone can lock, but keep this screen open.");let art="",shown="drawing";
+  say((change?"Making your change":kind==="end"?"Making your ending":"Making your moving picture")+". This takes one to three minutes. Your phone can lock, but keep this screen open.");let art="",shown="drawing";
   try{
     const d=await awaitFilm(change?{text:f.made,art:f.art,change:what,end:kind==="end"}:{text:words,end:kind==="end"},mine,st=>{
       if(st==="checking"&&shown!==st&&mine===draft){shown=st;const p=$(change?"f-film-amend-note":"f-film-note").firstChild,t=change?"Changed. Now looking it over...":"Drawn. Now looking it over and improving it...";if(p){p.textContent=t;(change?changeNote=t:filmNote=t)}}});
@@ -2364,7 +2370,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798492415";
+const BUILD="1798493738";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}

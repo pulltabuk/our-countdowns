@@ -52,7 +52,7 @@ When a phone is set to reduce motion, the film is shown still, with every once m
 
 # Ready-drawn parts
 
-These are beautifully drawn and already move by themselves. Always use them for people, dogs, cars, planes, houses and trees unless what is described cannot be made from them; they look better than anything drawn from scratch. They are placed by the point where they stand on the ground: at="x y". size="1" is the size given below. facing="left" turns them round (they face right).
+These are beautifully drawn and already move by themselves. Always use them for people, dogs, cars, planes, houses and trees unless what is described cannot be made from them; they look better than anything drawn from scratch. They are placed by the point where they stand on the ground: at="x y", always both numbers. size="1" is the size given below. facing="left" turns them round (they face right).
 
 <person at="150 170" size=".7" pose="wave" top="#2B5BE8"/>   100 tall, 26 wide
     pose: stand (default), wave, cheer (arms up, bouncing), dance: these face the viewer. walk, run, sit (needs a seat drawn under it at 41 high): seen from the side.

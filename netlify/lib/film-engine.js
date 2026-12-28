@@ -36,17 +36,22 @@ function read(raw,notes,ours){
     const kind=m[2].toLowerCase(),spec=Object.prototype.hasOwnProperty.call(KIND,kind)?KIND[kind]:null,top=open[open.length-1];
     if(!spec){if(kind!=="svg")say("<"+kind+"> is not allowed and was removed");continue}
     if(m[1]){if(kind==="g"&&open.length>1)open.pop();continue}
-    const at={},attr=/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;let a;
+    const at={},pass={...top.pass},attr=/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;let a;
     while((a=attr.exec(m[3]))){
-      const name=a[1].toLowerCase(),v=(a[2]!=null?a[2]:a[3]||"").replace(/\s+/g," ").trim();if(Object.prototype.hasOwnProperty.call(at,name))continue;
+      const name=a[1].toLowerCase();let v=(a[2]!=null?a[2]:a[3]||"").replace(/\s+/g," ").trim();if(Object.prototype.hasOwnProperty.call(at,name))continue;
+      if(kind==="g"&&/^(fill|stroke|stroke-width)$/.test(name)){if(paint[name].test(v))pass[name]=v;continue}/* a group's colours are handed to the shapes in it */
       if(!Object.prototype.hasOwnProperty.call(spec.a,name)){if(!/^(stroke-line|text-|font-)/.test(name))say(name+" is not allowed on <"+kind+"> and was removed");continue}
+      if(name==="at"&&num.test(v)){/* only half a position: stand it level with its neighbours */
+        const near=[...src.matchAll(/\sat\s*=\s*["']\s*[-\d.]+[ ,]+([-\d.]+)\s*["']/g)],y=(near.find(n=>n.index>m.index)||near[near.length-1]||[0,"178"])[1];
+        say('at="'+v+'" on <'+kind+"> needs two numbers, x and y; y was taken to be "+y);v+=" "+y}
       if(spec.a[name].test(v))at[name]=v;else say(name+'="'+v.slice(0,30)+'" on <'+kind+"> is not a valid value and was removed");
     }
     const len=m[0].length;
     if(kind==="g"){
       if(m[4])continue;const moving=Object.keys(at).some(k=>move[k]),keep=top.keep&&(ours||open.length<=MOST.deep&&(!moving||moves<MOST.moves));
       if(!keep)say("too many moving groups or groups too deeply nested: some were removed");
-      const node=["g",at,[]];open.push({k:node[2],keep});if(keep){top.k.push(node);if(moving)moves++;size+=len+4}continue}
+      const node=["g",at,[]];open.push({k:node[2],keep,pass});if(keep){top.k.push(node);if(moving)moves++;size+=len+4}continue}
+    if(!spec.part)for(const n in pass)if(!(n in at))at[n]=pass[n];
     if((spec.need||[]).some(n=>!(n in at))){say("a <"+kind+"> without a valid "+spec.need.join(", ")+" was removed");continue}
     let words=null;
     if(kind==="text"){if(m[4])continue;const e=src.indexOf("<",tag.lastIndex);words=src.slice(tag.lastIndex,e<0?src.length:e).replace(/&amp;|&/g,"and").replace(/[^\p{L}\p{M}\p{N}\p{Extended_Pictographic} .,!?'’:()+£€%\/♥-]/gu,"").replace(/\s+/g," ").trim().slice(0,40);if(!words)continue}
