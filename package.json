@@ -6,6 +6,7 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@netlify/blobs": "^10.0.0",
     "@netlify/functions": "^4.0.0",
+    "@resvg/resvg-wasm": "^2.6.2",
     "@types/web-push": "^3.6.4",
     "web-push": "^3.6.7"
   }

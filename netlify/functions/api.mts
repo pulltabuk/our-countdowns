@@ -5,6 +5,8 @@ import { KEEP, addEntry, describe, listChanges, type Entry } from "../lib/activi
 import { sanitizeArt } from "../lib/art.mts";
 import { drawArt } from "../lib/draw.mts";
 import { titleFromSlug } from "../lib/due.mts";
+import { FILM } from "../lib/film-engine.js";
+import { filmJob, startFilm } from "../lib/film-job.mts";
 import { dayChoices } from "../lib/film.mts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
@@ -194,19 +196,31 @@ export default async (req: Request, context: Context) => {
     return json({ recovered });
   }
 
-  // Draw a poster picture from a few words. Each drawing uses a little of the site's AI allowance, so there is a daily cap.
+  // Draw a poster picture from a few words, or make a moving picture for the day itself (the administrator's to make).
+  // Each uses a little of the site's AI allowance, so there is a daily cap: a new film counts as three drawings.
   if (head === "draw" && req.method === "POST") {
-    const b = (await req.json().catch(() => ({}))) as { text?: unknown; title?: unknown; film?: unknown; end?: unknown };
-    const film = !!b.film; // a moving picture for the day itself: the administrator's to make
+    const b = (await req.json().catch(() => ({}))) as { text?: unknown; title?: unknown; film?: unknown; end?: unknown; art?: unknown; change?: unknown };
+    const film = !!b.film;
     if (film && !isAdmin) return json({ error: "admin" }, 403);
-    const words = str(b.text, film ? 200 : 80).replace(/\s+/g, " ").trim();
-    if (words.length < 3) return json({ error: "short" });
+    const tidy = (v: unknown, max: number) => str(v, max).replace(/[<>]/g, " ").replace(/\s+/g, " ").trim();
+    const words = tidy(b.text, film ? 400 : 80), change = film ? tidy(b.change, 300) : "", art = change ? FILM.clean(String(b.art ?? "")) : "";
+    if (art ? change.length < 3 : words.length < 3) return json({ error: "short" });
     const dayKey = "draw/" + new Date().toISOString().slice(0, 10);
     const used = Number(await s.get(dayKey)) || 0;
     if (used >= 40) return json({ error: "limit" });
-    await s.set(dayKey, String(used + 1));
-    const drawn = await drawArt(words, str(b.title, 60).trim(), film, film && !!b.end);
-    return drawn.ok ? json({ art: drawn.art, words }) : json({ error: drawn.why });
+    await s.set(dayKey, String(used + (film && !art ? 3 : 1)));
+    if (!film) {
+      const drawn = await drawArt(words, str(b.title, 60).trim());
+      return drawn.ok ? json({ art: drawn.art, words }) : json({ error: drawn.why });
+    }
+    // a film takes a minute or two, longer than a reply may: it is made in the background and the phone asks for it
+    const job = await startFilm({ words, title: tidy(b.title, 60), ending: !!b.end, ...(art ? { art, change } : {}) }, req.url);
+    return json(job ? { job } : { error: "failed" });
+  }
+  if (head === "draw" && req.method === "GET") {
+    if (!isAdmin) return json({ error: "admin" }, 403);
+    const job = await filmJob(id || "");
+    return json(!job ? { state: "failed", error: "failed" } : { state: job.state, ...(job.art ? { art: job.art } : {}), ...(job.why ? { error: job.why } : {}) });
   }
 
   if (head === "passcode" && req.method === "POST") {

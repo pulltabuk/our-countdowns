@@ -548,7 +548,7 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 .film{--dl:0s;--T:15s;--ez:cubic-bezier(.3,.34,.5,1);border-radius:22px;overflow:hidden;box-shadow:0 0 0 5px #FFF1D0,0 16px 34px -14px rgba(0,0,0,.6);background:#4A4E9E;margin:2px 5px}
 .film svg{display:block;width:100%;height:auto;font-family:var(--display);font-weight:800;text-anchor:middle}
 .film .go{animation:fgo var(--T) var(--ez) var(--dl) backwards}
-.film .roll,.film .wave,.film .hrt,.film .mv{transform-box:fill-box;transform-origin:center}
+.film .roll,.film .wave,.film .hrt{transform-box:fill-box;transform-origin:center}
 .film .roll{animation:froll var(--T) var(--ez) var(--dl) backwards}
 .film .sun{transform:translateY(60px);animation:fsun var(--T) linear var(--dl) backwards}
 .film .dusk{animation:fin calc(var(--T)*.62) ease-in calc(var(--T)*.3 + var(--dl)) backwards}
@@ -576,9 +576,14 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 .film .hrt{animation:fhrt 2.4s ease-out calc(17.8s + var(--w) + var(--dl)) infinite both}
 .film .smoke{opacity:.35;transform-box:fill-box;animation:fsmoke 3.3s ease-out calc(var(--w) + var(--dl)) infinite}
 .film .tw{animation:ftw 1.4s ease-in-out calc(var(--w) + var(--dl)) infinite alternate}
-.film .mv{animation:fmv var(--t) linear calc(var(--w) + var(--dl)) infinite both}
-.film .mv.back{animation-timing-function:ease-in-out;animation-direction:alternate}
-.film .mv.once{animation-timing-function:ease-out;animation-iteration-count:1;transform:translate(var(--tx),var(--ty)) rotate(var(--tr)) scale(var(--ts));opacity:var(--tf)}
+/* groups that move in a picture made from the person's own words: where, turn, growth and fading, about the point --px --py */
+.film .mv{animation:fmv var(--t) var(--e) calc(var(--w) + var(--dl)) infinite both}
+.film .mv.ct{transform-box:fill-box;transform-origin:center}
+.film .mv.back{animation-direction:alternate}
+.film .mv.once{animation-iteration-count:1;transform:translate(var(--tx),var(--ty)) translate(var(--px),var(--py)) rotate(var(--r1)) scale(var(--s1)) translate(calc(var(--px)*-1),calc(var(--py)*-1));opacity:var(--o1)}
+.film .mv.un{animation-iteration-count:var(--n);animation-fill-mode:backwards}
+.film .sh{animation:fin .25s linear calc(var(--w) + var(--dl)) backwards}
+.film .hd{opacity:0;animation:fout .25s linear calc(var(--w) + var(--dl)) backwards}
 @keyframes fgo{from{transform:translateX(var(--go))}}
 @keyframes froll{from{transform:rotate(-7830deg)}}
 @keyframes fsun{from{transform:translateY(-50px)}}
@@ -600,11 +605,15 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 @keyframes fleg{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
 @keyframes fsway{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
 @keyframes fbeat{to{transform:scale(1.13)}}
-@keyframes fmv{from{transform:translate(var(--fx),var(--fy));opacity:1}to{transform:translate(var(--tx),var(--ty)) rotate(var(--tr)) scale(var(--ts));opacity:var(--tf)}}
+@keyframes fmv{from{transform:translate(var(--fx),var(--fy)) translate(var(--px),var(--py)) rotate(var(--r0)) scale(var(--s0)) translate(calc(var(--px)*-1),calc(var(--py)*-1));opacity:var(--o0)}to{transform:translate(var(--tx),var(--ty)) translate(var(--px),var(--py)) rotate(var(--r1)) scale(var(--s1)) translate(calc(var(--px)*-1),calc(var(--py)*-1));opacity:var(--o1)}}
 .filmbox{display:flex;flex-direction:column;gap:12px;background:var(--field);border-radius:18px;padding:16px}
 .filmbox .lab small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
 .filmbox .seg{background:var(--surface)}.filmbox .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .filmbox .film{margin:5px}
+.filmrow{display:flex;flex-wrap:wrap;gap:8px}
+/* while a picture is being made: a line that fills quickly at first and then ever more slowly */
+.filmbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.filmbar i{display:block;height:100%;border-radius:3px;background:var(--fg);transform-origin:0 0;animation:fbar 200s cubic-bezier(.08,.5,.3,1) both}
+@keyframes fbar{from{transform:scaleX(.02)}to{transform:scaleX(.97)}}
 #fill{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 .snowy #fx{height:calc(100% + 160px)}
 /* Christmas Day: room under the last item, so the settled snow never covers it */
@@ -774,11 +783,14 @@ try{(function(){
       <div class="fld"><label for="f-film">Moving picture on the event page</label>
         <select class="inp" id="f-film"><option value="auto">Suggest one from the name</option><option value="none">No moving picture</option><option value="drive">Driving home</option><option value="own">My own, from a description</option></select></div>
       <div class="fld" id="f-film-home" hidden><label for="f-film-place">Where is home?</label><input class="inp" id="f-film-place" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Town or village"></div>
-      <div class="fld" id="f-film-own" hidden><label for="f-film-text" id="f-film-ask">Describe it in your own words</label><textarea class="inp" id="f-film-text" rows="3" maxlength="200"></textarea>
+      <div class="fld" id="f-film-own" hidden><label for="f-film-text" id="f-film-ask">Describe it in your own words</label><textarea class="inp" id="f-film-text" rows="3" maxlength="400"></textarea>
         <button type="button" class="mini" id="f-film-make">Make it</button></div>
       <p class="hint" id="f-film-note"></p>
       <div id="f-film-pv"></div>
       <button type="button" class="mini ghost" id="f-film-play">Preview</button>
+      <div class="fld" id="f-film-amend" hidden><label for="f-film-change">What would you like changed?</label><textarea class="inp" id="f-film-change" rows="3" maxlength="300" placeholder="e.g. make the train green, and have the dog run up to us at the end"></textarea>
+        <div class="filmrow"><button type="button" class="mini" id="f-film-amend-go">Change it</button><button type="button" class="mini ghost" id="f-film-undo" hidden>Go back to the one before</button></div>
+        <p class="hint" id="f-film-amend-note"></p></div>
       <div class="fld"><span class="lab">Confetti on the day?</span>
         <div class="seg"><button type="button" id="f-conf-yes" aria-pressed="true">Yes</button><button type="button" id="f-conf-no" aria-pressed="false">No</button></div></div>
     </div>
@@ -1007,9 +1019,9 @@ const ART_SHAPES={g:{allow:["transform","opacity"],need:[]},path:{allow:["class"
   ellipse:{allow:["class","cx","cy","rx","ry","opacity","transform"],need:["rx","ry"]},
   polygon:{allow:["class","points","opacity","transform"],need:["points"]}};
 const artSeen=new Map();
-function safeArt(raw,film){
+function safeArt(raw){
   if(!raw||typeof raw!=="string")return"";
-  const memo=(film?"f":"p")+raw,most=film?12000:9000;if(artSeen.has(memo))return artSeen.get(memo);
+  const most=9000;if(artSeen.has(raw))return artSeen.get(raw);
   const src=raw.slice(0,40000),tagRe=/<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z_:][-a-zA-Z0-9_:.]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)\s*>/g,open=[];
   let out="",shapes=0,m;
   while((m=tagRe.exec(src))){
@@ -1020,21 +1032,20 @@ function safeArt(raw,film){
     while((a=attrRe.exec(m[3]))){
       const name=a[1].toLowerCase(),value=(a[2]!=null?a[2]:a[3]||"").replace(/\s+/g," ").trim();
       if(got.hasOwnProperty(name))continue;
-      if(film&&(tag==="g"?MOVES.hasOwnProperty(name):name==="fill")){if((tag==="g"?MOVES[name]:FILM_FILL).test(value))got[name]=value;continue}
-      if(!spec.allow.includes(name)||(film&&name==="class"))continue;
+      if(!spec.allow.includes(name))continue;
       if(name==="class"?ART_CLASSES.includes(value):ART_CHECK[name].test(value))got[name]=value;
     }
     const attrs=Object.keys(got).map(k=>" "+k+'="'+got[k]+'"').join("");
     if(tag==="g"){if(m[4])continue;const keep=open.length<4&&out.length+attrs.length+8<most;open.push(keep);if(keep)out+="<g"+attrs+">";continue}
     if(spec.need.some(n=>!got.hasOwnProperty(n)))continue;
-    const piece="<"+tag+(got.class||got.fill?"":film?' fill="#2A2F55"':' class="mi"')+attrs+"/>";
-    if(shapes>=(film?180:140)||out.length+piece.length+open.length*4>most)break;
+    const piece="<"+tag+(got.class?"":' class="mi"')+attrs+"/>";
+    if(shapes>=140||out.length+piece.length+open.length*4>most)break;
     out+=piece;shapes++;
   }
   while(open.length)if(open.pop())out+="</g>";
   const res=shapes?out:"";
   if(artSeen.size>60)artSeen.clear();
-  artSeen.set(memo,res);return res;
+  artSeen.set(raw,res);return res;
 }
 /* ---------- the day itself: a moving picture on the event's page ----------
    ev.film says which one: "drive" (the drive home, below), "own" (made from the person's words), "none", or nothing at
@@ -1119,30 +1130,195 @@ function driveHome(ev,gone){
     /* arrived */
     +(end?"":'<g transform="translate(213,131)"><path class="big" d="M0 7C-15-5-10-16 0-9 10-16 15-5 0 7z" fill="#FF4F74"/></g>'+heart(202,136,.8,.4,"#FF8FA8")+heart(224,134,.7,1.2,"#FFD23F")+heart(213,130,.6,2,"#FF8FA8"))+"</g>"
     /* the person's own ending fades in over the arrival, its clock starting then */
-    +(end?'<g class="end"><g style="--dl:'+(DRIVE+.7-gone).toFixed(2)+'s">'+ownFilm(end).replace("<svg ",'<svg width="360" height="240" preserveAspectRatio="xMidYMid slice" ')+"</g></g>":"")
+    +(end?'<g class="end"><g style="--dl:'+(DRIVE+.7-gone).toFixed(2)+'s">'+FILM.play(end,' width="360" height="240" preserveAspectRatio="xMidYMid slice"')+"</g></g>":"")
     +'<g class="hello'+(end?" soon":"")+'" stroke="#141A40" stroke-width="5" stroke-linejoin="round" paint-order="stroke">'+big+(wales?T(180,55,16,"Welcome home!","#FFE9B0",300):"")+"</g></svg>";
 }
-/* a picture made from the person's own words: the same strict filter as the posters, with colours and a few set movements */
-const PAIR=/^-?\d{1,3}(?:\.\d)? -?\d{1,3}(?:\.\d)?$/,FILM_FILL=/^#[0-9a-fA-F]{6}$/;
-const MOVES={from:PAIR,to:PAIR,turn:/^-?\d{1,3}$/,size:/^[0-3](?:\.\d{1,2})?$/,fade:/^(?:0|1|0?\.\d{1,2})$/,time:/^(?:[1-5]?\d(?:\.\d{1,2})?|60)$/,wait:/^[12]?\d(?:\.\d{1,2})?$/,way:/^(?:loop|back|once)$/};
-const safeFilm=raw=>safeArt(raw,true);
-function ownFilm(art){
-  const open=[];
-  return'<svg viewBox="0 0 320 200"><rect width="320" height="200" fill="#8FD3F4"/>'+safeFilm(art).replace(/<g([^>]*)>|<\/g>/g,(t,at)=>{
-    if(t==="</g>")return open.pop()?"</g></g>":t;
-    const a={};(at||"").replace(/([a-z]+)="([^"]*)"/g,(_,k,v)=>{a[k]=v});
-    const moves=a.from||a.to||a.turn||a.size||a.fade;open.push(!!moves);
-    const outer="<g"+(a.transform?' transform="'+a.transform+'"':"")+(a.opacity?' opacity="'+a.opacity+'"':"")+">";
-    if(!moves)return outer;
-    const f=(a.from||"0 0").split(" "),e=(a.to||"0 0").split(" "),way=a.way||"back";
-    return outer+'<g class="mv '+way+'" style="--fx:'+f[0]+"px;--fy:"+f[1]+"px;--tx:"+e[0]+"px;--ty:"+e[1]+"px;--tr:"+(a.turn||0)+"deg;--ts:"+(a.size||1)+";--tf:"+(a.fade||1)+";--t:"+Math.max(.3,+(a.time||4))+"s;--w:"+(a.wait||0)+'s">'})+"</svg>";
+/*film-engine*/
+/* The moving-picture engine, shared word for word by the server and the page (stamp.sh copies it into index.html).
+   A moving picture is stored as a small script of plain shapes, groups that move in a few set ways, and ready-drawn
+   parts such as people. It is never trusted: read() takes it apart and keeps only known elements with strictly checked
+   values, so nothing that could run code, load anything or style the page can survive. */
+const FILM=(()=>{
+const N="-?(?:\\d{1,4}(?:\\.\\d{1,3})?|\\.\\d{1,3})",T="(?:[1-5]?\\d(?:\\.\\d{1,2})?|60|\\.\\d{1,2})",H="#[0-9a-fA-F]{6}",O="(?:0|1|1\\.0|0?\\.\\d{1,3})",Z="(?:\\d(?:\\.\\d{1,2})?|\\.\\d{1,2})";
+const re=s=>new RegExp("^(?:"+s+")$"),two=s=>re(s+"(?: "+s+")?"),num=re(N),pair=re(N+"[ ,]+"+N),sec=re(T),hex=re(H),yes=re("yes|no");
+const paint={fill:re(H+"(?: "+H+"(?: across)?)?|glow "+H+"|none"),stroke:hex,"stroke-width":re("\\d{1,2}(?:\\.\\d{1,2})?|\\.\\d{1,2}"),opacity:re(O),
+  transform:/^(?:\s*(?:translate|rotate|scale)\(\s*-?(?:\d{1,4}(?:\.\d{1,3})?|\.\d{1,3})(?:[\s,]+-?(?:\d{1,4}(?:\.\d{1,3})?|\.\d{1,3})){0,2}\s*\)){1,3}\s*$/};
+const move={from:pair,to:pair,about:pair,turn:two("-?\\d{1,4}(?:\\.\\d{1,2})?"),size:two(Z),fade:two(O),time:sec,wait:sec,show:sec,hide:sec,until:sec,way:re("loop|back|once"),ease:re("even|in|out|soft|spring")};
+const place={at:pair,size:re(Z),facing:re("left|right")},looks=n=>({["skin"+n]:hex,["hair"+n]:hex,["style"+n]:re("short|long|bun|curly|bald"),["top"+n]:hex,["legs"+n]:hex,["dress"+n]:hex,["beard"+n]:yes});
+const poses=re("stand|wave|cheer|walk|run|sit|dance");
+const KIND={
+  g:{a:{transform:paint.transform,opacity:paint.opacity,...move}},
+  path:{a:{d:/^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]{1,2400}$/,...paint},need:["d"]},
+  rect:{a:{x:num,y:num,width:num,height:num,rx:num,ry:num,...paint},need:["width","height"]},
+  circle:{a:{cx:num,cy:num,r:num,...paint},need:["r"]},
+  ellipse:{a:{cx:num,cy:num,rx:num,ry:num,...paint},need:["rx","ry"]},
+  polygon:{a:{points:/^[0-9\s,.-]{1,800}$/,...paint},need:["points"]},
+  text:{a:{x:num,y:num,"font-size":num,width:num,...paint},need:["x","y"]},
+  person:{part:1,a:{...place,...looks(""),shoes:hex,child:yes,pose:poses,then:poses,stop:sec,holding:re("suitcase|flowers|present|balloon|glass")}},
+  pair:{part:1,a:{...place,...looks(""),...looks("2"),pose:re("hug|kiss|dance|hands")}},
+  dog:{part:1,a:{...place,coat:hex,pose:re("stand|sit|run"),then:re("stand|sit"),stop:sec}},
+  car:{part:1,a:{...place,colour:hex,luggage:yes,driver:yes,hair:hex,top:hex,skin:hex,lights:yes,stop:sec}},
+  plane:{part:1,a:{...place,colour:hex}},
+  house:{part:1,a:{...place,wall:hex,roof:hex,door:hex,lit:yes,snow:yes,open:sec}},
+  tree:{part:1,a:{...place,kind:re("round|pine|palm"),colour:hex,snow:yes}}};
+const MOST={chars:24000,shapes:300,parts:16,moves:90,deep:8};
+/* the script as a tree of [kind, attributes, children or words]; notes, if given, collects what was thrown away and why */
+function read(raw,notes,ours){
+  const src=String(raw==null?"":raw).slice(0,60000),tag=/<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)((?:\s+[a-zA-Z_:][-a-zA-Z0-9_:.]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)\s*>/g;
+  const root=[],open=[{k:root,keep:true}];let shapes=0,parts=0,moves=0,size=0,m;
+  const say=s=>{if(notes&&notes.length<24&&!notes.includes(s))notes.push(s)};
+  while((m=tag.exec(src))){
+    const kind=m[2].toLowerCase(),spec=Object.prototype.hasOwnProperty.call(KIND,kind)?KIND[kind]:null,top=open[open.length-1];
+    if(!spec){if(kind!=="svg")say("<"+kind+"> is not allowed and was removed");continue}
+    if(m[1]){if(kind==="g"&&open.length>1)open.pop();continue}
+    const at={},attr=/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;let a;
+    while((a=attr.exec(m[3]))){
+      const name=a[1].toLowerCase(),v=(a[2]!=null?a[2]:a[3]||"").replace(/\s+/g," ").trim();if(Object.prototype.hasOwnProperty.call(at,name))continue;
+      if(!Object.prototype.hasOwnProperty.call(spec.a,name)){if(!/^(stroke-line|text-|font-)/.test(name))say(name+" is not allowed on <"+kind+"> and was removed");continue}
+      if(spec.a[name].test(v))at[name]=v;else say(name+'="'+v.slice(0,30)+'" on <'+kind+"> is not a valid value and was removed");
+    }
+    const len=m[0].length;
+    if(kind==="g"){
+      if(m[4])continue;const moving=Object.keys(at).some(k=>move[k]),keep=top.keep&&(ours||open.length<=MOST.deep&&(!moving||moves<MOST.moves));
+      if(!keep)say("too many moving groups or groups too deeply nested: some were removed");
+      const node=["g",at,[]];open.push({k:node[2],keep});if(keep){top.k.push(node);if(moving)moves++;size+=len+4}continue}
+    if((spec.need||[]).some(n=>!(n in at))){say("a <"+kind+"> without a valid "+spec.need.join(", ")+" was removed");continue}
+    let words=null;
+    if(kind==="text"){if(m[4])continue;const e=src.indexOf("<",tag.lastIndex);words=src.slice(tag.lastIndex,e<0?src.length:e).replace(/&amp;|&/g,"and").replace(/[^\p{L}\p{M}\p{N}\p{Extended_Pictographic} .,!?'’:()+£€%\/♥-]/gu,"").replace(/\s+/g," ").trim().slice(0,40);if(!words)continue}
+    if(size+len+(words||"").length>MOST.chars||(spec.part?parts>=MOST.parts:shapes>=MOST.shapes)){say("the picture is too long: everything from <"+kind+"> number "+(shapes+parts+1)+" on was cut off");break}
+    if(!top.keep)continue;if(spec.part)parts++;else shapes++;
+    size+=len+(words?words.length+7:0);top.k.push([kind,at,words]);
+  }
+  return shapes+parts?root:[];
 }
+const write=t=>t.map(([k,a,c])=>"<"+k+Object.keys(a).map(n=>" "+n+'="'+a[n]+'"').join("")+(k==="g"?">"+write(c)+"</g>":c!=null?">"+c+"</"+k+">":"/>")).join("");
+/* ---------- the ready-drawn parts, written in the same script ---------- */
+const shade=(c,k)=>"#"+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*(k<1?k:1)+(k>1?(255-parseInt(c.slice(i,i+2),16))*(k-1):0)))).toString(16).padStart(2,"0")).join("");
+const line=(d,c,w,more)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"'+(more||"")+"/>",area=(d,c,more)=>'<path d="'+d+'" fill="'+c+'"'+(more||"")+"/>",dot=(x,y,r,c,more)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"'+(more||"")+"/>";
+const swing=(x,y,a,b,t,s,w)=>'<g about="'+x+" "+y+'" turn="'+a+" "+b+'" time="'+t+'" way="back" ease="soft"'+(w?' wait="'+w+'"':"")+">"+s+"</g>",fixed=(x,y,a,s)=>'<g transform="rotate('+a+" "+x+" "+y+')">'+s+"</g>";
+const look=(a,n)=>({skin:a["skin"+n]||"#F2BE96",hair:a["hair"+n]||(n?"#6B3F26":"#3F2618"),style:a["style"+n]||(n?"long":"short"),top:a["top"+n]||a["dress"+n]||(n?"#E94B7A":"#2B5BE8"),legs:a["legs"+n]||"#2B3350",dress:a["dress"+n]||"",beard:a["beard"+n]==="yes",shoes:a.shoes||"#1F1D2E"});
+const INK="#2A2233";
+/* heads: from the front, and from the side looking right */
+const headBack=(p,side)=>p.style==="long"?area(side?"M0-99.5Q-13-101-13.8-84-14.5-69-9-62.5-2-62-1.5-78z":"M-12-88C-14-103 14-103 12-88L13.5-68Q8-62 0-63-8-62-13.5-68z",shade(p.hair,.86)):p.style==="bun"?dot(side?-9:0,side?-96:-101.5,5.6,shade(p.hair,.9)):p.style==="curly"?(side?[[-9,-88],[-8,-95],[-9,-81]]:[[-10.5,-84],[10.5,-84],[-11,-91],[11,-91]]).map(([x,y])=>dot(x,y,4.6,p.hair)).join(""):"";
+const headFront=(p,calm)=>'<rect x="-3.4" y="-79" width="6.8" height="8" fill="'+shade(p.skin,.86)+'"/>'+dot(-10.3,-86,2.2,shade(p.skin,.92))+dot(10.3,-86,2.2,shade(p.skin,.92))+'<ellipse cy="-87" rx="10.4" ry="11" fill="'+p.skin+'"/>'
+  +(p.beard?area("M-10.3-87Q-10-75.5 0-75 10-75.5 10.3-87 8-82 4-83H-4Q-8-82-10.3-87z",p.hair):"")
+  +'<ellipse cx="-6.2" cy="-83" rx="2.2" ry="1.4" fill="#F0705E" opacity=".3"/><ellipse cx="6.2" cy="-83" rx="2.2" ry="1.4" fill="#F0705E" opacity=".3"/>'
+  +(calm?line("M-5.5-86.6q1.7 1.6 3.4 0M2.1-86.6q1.7 1.6 3.4 0",INK,.9):dot(-3.8,-87,1.25,INK)+dot(3.8,-87,1.25,INK)+line("M-5.5-90.3q1.7-1 3.2-.3M2.3-90.6q1.7-.7 3.200.3",shade(p.hair,.8),.8))+area("M-3.2-81.8q3.2 1 6.4 0-.8 3.4-3.2 3.4t-3.2-3.4z","#8E2F2A")
+  +(p.style==="bald"?"":p.style==="curly"?[[-8,-94],[-3,-98],[3,-98],[8,-94]].map(([x,y])=>dot(x,y,4.8,p.hair)).join(""):p.style==="short"?area("M-11.2-86Q-13-100 0-100 13-100 11.2-86 10-91.5 7-93.5 1-91-6-94-9.5-91.5-11.2-86z",p.hair):area("M-11.4-85Q-13.5-100 0-100 13.5-100 11.4-85 9-92 3-95-5-93-11.4-85z",p.hair));
+const headSide=(p,calm)=>'<rect x="-3" y="-79" width="6.4" height="8" fill="'+shade(p.skin,.86)+'"/><ellipse cx=".5" cy="-87" rx="10" ry="11" fill="'+p.skin+'"/>'+area("M9.5-88.5q3.6 1.8 2.4 3.6-1 1-3 .6z",p.skin)
+  +(p.beard?area("M-3-85Q0-75.2 6-75.8 10.5-77 10-82.5 6-83 3.5-82 1-86-3-85z",p.hair):"")+'<ellipse cx="4.5" cy="-82.5" rx="2.2" ry="1.4" fill="#F0705E" opacity=".3"/>'
+  +(calm?line("M4.4-87q1.5 1.5 3.2 0",INK,.9):dot(6.2,-87.5,1.25,INK)+line("M4.6-91q1.7-.9 3.3 0",shade(p.hair,.8),.8))+line("M5.2-80.8q2.4 1 4-.8","#8E2F2A",1)+dot(-3,-86,2,shade(p.skin,.9))
+  +(p.style==="bald"?"":p.style==="curly"?[[-7,-92],[-3.5,-97],[2,-98.5],[7,-96]].map(([x,y])=>dot(x,y,4.8,p.hair)).join(""):area("M-9.8-81Q-13.5-100 0-100 10-100.5 10.5-92.5 5-94.5 0-92.5-1.5-88-4.5-87.5-5-82-7.5-80z",p.hair));
+/* what a hand is holding, drawn around the hand at 0,0 with the arm hanging down */
+const HOLD={suitcase:'<rect x="-13" y="4" width="26" height="19" rx="2.5" fill="#8A5A34"/><path d="M-13 12h26" fill="none" stroke="#6B4325" stroke-width="1.4"/><path d="M-4 4V1h8v3" fill="none" stroke="#5E3A1F" stroke-width="1.8"/><rect x="-9" y="4" width="2.4" height="19" fill="#6B4325"/><rect x="6.6" y="4" width="2.4" height="19" fill="#6B4325"/>',
+  flowers:area("M-5-6L0 9 5-6z","#FFF3DC")+line("M-3-8L0 3 3-8M0-11V3","#2F8A4E",1.3)+[[-5,-10,"#FF5B6E"],[0,-14,"#FFD23F"],[5,-10,"#FF8FB0"],[-2,-8,"#FFFFFF"],[2.5,-7,"#E94B7A"]].map(([x,y,c])=>dot(x,y,3.4,c)+dot(x,y,1.2,"#F5A524")).join(""),
+  present:'<rect x="-9" y="-10" width="18" height="15" rx="1.5" fill="#2FA37A"/><rect x="-1.6" y="-10" width="3.2" height="15" fill="#FFD23F"/><rect x="-9" y="-4.5" width="18" height="3" fill="#FFD23F"/>'+line("M0-10q-7-8-7-2 1 3 7 2 6 1 7-2 0-6-7 2","#FFD23F",1.8),
+  balloon:line("M0 0Q-5-18 0-36","#FFFFFF",.7)+'<g about="0 0" turn="-5 5" time="1.9" way="back"><ellipse cy="-47" rx="10" ry="12" fill="#FF7A85 #E03A4C"/><ellipse cx="-3.5" cy="-51" rx="2.2" ry="3.6" fill="#FFFFFF" opacity=".5"/></g>',
+  glass:area("M-3.5-13h7l-1 6q-2.5 2.6-5 0z","#FFE08A")+line("M0-5V2M-2.6 2h5.2","#F3F6FF",1.1)};
+/* an arm hanging from a shoulder at x,-68; up and bend are [from,to] turns of the whole arm and of the forearm */
+const arm=(p,x,up,bend,t,c,hold,wait)=>{const q=(s,X,Y,r)=>r[0]===r[1]?fixed(X,Y,r[0],s):swing(X,Y,r[0],r[1],t,s,wait);
+  return q(line("M"+x+"-68V-55",c,7)+q(line("M"+x+"-55V-44",c,6.4)+(hold?'<g transform="translate('+x+" -39.5)"+(up[0]+bend[0]&&hold!=="suitcase"?" rotate("+(-up[0]-bend[0])+")":"")+'">'+HOLD[hold]+"</g>":"")+dot(x,-40,3.5,p.skin),x,-55,bend),x,-68,up)};
+const leg=(p,x,th,sh,t,c,skin)=>{const q=(s,X,Y,r)=>r[0]===r[1]?fixed(X,Y,r[0],s):swing(X,Y,r[0],r[1],t,s);
+  return q(line("M"+x+"-42V-23",skin||c,skin?6:8.4)+q(line("M"+x+"-23V-5",skin||c,skin?5.4:7.4)+area("M"+(x-4)+"-5h7q6 1 6 5H"+(x-4)+"z",p.shoes),x,-23,sh),x,-42,th)};
+const skirt=(p,side,flare)=>p.dress?area(side?"M-7-54L-"+(11+flare)+"-19Q0-15 "+(11+flare)+"-19L7-54z":"M-9.5-54L-"+(14+flare)+"-19Q0-15 "+(14+flare)+"-19L9.5-54z",p.dress+" "+shade(p.dress,.82)):"";
+const bodyFront=p=>area("M-12.5-68Q-13-74-6-74.5H6Q13-74 12.5-68L10.5-39.5Q0-37-10.5-39.5z",(p.dress||p.top)+" "+shade(p.dress||p.top,.84))+(p.dress?"":line("M0-72V-40",shade(p.top,.72),.9))+area("M-4.5-74.5Q0-69 4.5-74.5z",shade(p.skin,.86));
+const bodySide=p=>area("M-7.5-69Q-7-75 0-75 7.5-75 8-68L7.5-39.5Q0-37.5-7.5-39.5z",(p.dress||p.top)+" "+shade(p.dress||p.top,.84));
+const feetFront=(p,c)=>[-5.2,5.2].map(x=>line("M"+x+"-42V-5",p.dress?p.skin:p.legs,p.dress?5.6:8.4)+area("M"+(x-5)+" 0q0-5 5-5t5 5z",p.shoes)).join("");
+const shadow='<ellipse cy="1" rx="17" ry="3" fill="#0B0D22" opacity=".22"/>',bob=(s,n,t)=>'<g to="0 -'+n+'" time="'+t+'" way="back" ease="soft">'+s+"</g>";
+function figure(p,pose,hold){
+  const far=shade(p.top,.76),farLeg=p.dress?shade(p.skin,.85):shade(p.legs,.78),near=p.dress?p.skin:p.legs,sk=p.dress?p.skin:"";
+  if(pose==="walk"||pose==="run"){const r=pose==="run",t=r?.28:.46,th=r?[-44,36]:[-25,25],sh=r?[14,72]:[2,32],rev=x=>[x[1],x[0]],u=r?[-44,48]:[-26,26],b=r?[-82,-70]:[-22,-10];
+    return shadow+bob('<g transform="rotate('+(r?7:1.5)+' 0 -42)">'+headBack(p,1)+arm(p,0,r?u:hold==="suitcase"?[0,0]:u,b,t,far)+"</g>"+leg(p,0,rev(th),rev(sh),t,farLeg,p.dress?farLeg:"")+leg(p,0,th,sh,t,near,sk)+skirt(p,1,3)+'<g transform="rotate('+(r?7:1.5)+' 0 -42)">'+bodySide(p)+headSide(p)
+      +(hold?arm(p,0,hold==="suitcase"?[-3,5]:[-38,-32],hold==="suitcase"?[-2,2]:[-52,-52],t,p.top,hold):arm(p,0,rev(u),b,t,p.top))+"</g>",r?3.5:1.8,t/2)}
+  if(pose==="sit")return headBack(p,1)+arm(p,0,[-30,-30],[-45,-45],1,far)+bodySide(p)+line("M1-41H22V-5",farLeg,8)+line("M0-41H20V-5",near,8.4)+(p.dress?area("M-8-52L-8-37H19Q21-44 12-46z",p.dress):"")+area("M16-5h7q6 1 6 5H16z",p.shoes)+bob(headSide(p),.9,1.6)+arm(p,0,hold?[-28,-28]:[-22,-20],hold?[-70,-70]:[-48,-46],1.7,p.top,hold);
+  const legs=shadow+(pose==="dance"?swing(0,-42,-5,5,.5,feetFront(p)):feetFront(p))+skirt(p,0,0),up=headFront(p),L=(u,b,t,w)=>arm(p,-11.8,u,b,t,p.top,"",w),R=(u,b,t,h,w)=>arm(p,11.8,u,b,t,p.top,h,w);
+  if(pose==="cheer")return bob(legs+headBack(p)+L([150,168],[14,4],.32)+R([-150,-168],[-14,-4],.32,hold)+bodyFront(p)+up,5,.32);
+  if(pose==="dance")return'<g about="0 0" turn="-3.5 3.5" time=".5" way="back" ease="soft">'+legs+headBack(p)+bodyFront(p)+L([35,115],[40,60],.5)+R([-115,-35],[-60,-40],.5,hold)+swing(0,-76,4,-4,.5,up)+"</g>";
+  const rest=hold&&hold!=="suitcase"?[[-18,-18],[-92,-92]]:hold?[[-5,-5],[-2,-2]]:[[-9,-6],[-6,-4]];
+  if(pose==="wave")return legs+bob(headBack(p)+L([9,9],[6,6],1)+bodyFront(p)+swing(0,-76,2,6,.8,up)+(hold?arm(p,-11.8,[18,18],[30,30],1,p.top,hold):"")+R([-132,-126],[-55,-8],.34),.7,1.5);
+  return legs+bob(headBack(p)+L([6,9],[4,6],1.9)+bodyFront(p)+swing(0,-76,-1.5,1.5,2.3,up)+R(rest[0],rest[1],1.9,hold),.9,1.9);
+}
+function couple(a,b,pose){
+  const far=p=>p.dress?shade(p.skin,.85):shade(p.legs,.78),near=p=>p.dress?p.skin:p.legs,legs=p=>line("M-2.5-42V-5",far(p),p.dress?5.6:8)+area("M-6.5 0q0-5 4-5h4q6 1 6 5z",p.shoes)+line("M3-42V-5",near(p),p.dress?5.6:8.4)+area("M-1 0q0-5 4-5h4q6 1 6 5z",p.shoes)+skirt(p,1,0);
+  const flip=s=>'<g transform="scale(-1 1)">'+s+"</g>",put=(x,s)=>'<g transform="translate('+x+' 0)">'+s+"</g>",wide='<ellipse cy="1" rx="30" ry="3.5" fill="#0B0D22" opacity=".22"/>';
+  if(pose==="hands")return wide+put(-17,figure(a,"stand").replace(shadow,""))+put(17,figure(b,"stand").replace(shadow,""))+line("M-6-60L0-45",a.top,6.6)+line("M6-60L0-45",b.dress||b.top,6.6)+dot(-.8,-44,3.6,a.skin)+dot(1.4,-43.5,3.4,b.skin);
+  if(pose==="dance"){const step=(p,t)=>swing(0,-42,-7,7,t,legs(p));
+    return'<g about="0 0" turn="-3 3" time=".9" way="back" ease="soft">'+wide+put(-15,headBack(a,1)+step(a,.9)+bodySide(a)+swing(0,-76,3,-3,.9,headSide(a,1)))+put(15,flip(headBack(b,1)+step(b,.9)+bodySide(b)+swing(0,-76,-3,3,.9,headSide(b,1))))
+      +line("M13-66L1-57",shade(b.dress||b.top,.82),6.2)+line("M-13-66L-1-56",shade(a.top,.86),6.4)+dot(0,-56.5,3.8,b.skin)+line("M-13-65Q-2-50 11-52",a.top,6.8)+dot(13,-52,3.5,a.skin)+line("M14-67Q2-60-10-67",b.dress||b.top,6.4)+dot(-12.5,-67.5,3.4,b.skin)+"</g>"}
+  /* a hug (or a kiss): close together, heads touching, arms round each other */
+  const kiss=pose==="kiss",gap=kiss?9:7.5;
+  return wide+'<g about="0 0" turn="-1.8 1.8" time="1.7" way="back" ease="soft">'+put(-gap,headBack(a,1)+legs(a))+put(gap,flip(headBack(b,1)+legs(b)))+line("M"+gap+"-65Q0-60-"+(gap+7)+"-63",shade(b.dress||b.top,.82),6.4)
+    +put(-gap,bodySide(a))+put(gap,flip(bodySide(b)))+(kiss?put(-gap-1.5,fixed(0,-76,3,headSide(a,1)))+put(gap+1.5,flip(fixed(0,-76,3,headSide(b,1)))):put(-gap+.5,fixed(0,-76,9,headSide(a,1)))+put(gap-1,'<g transform="translate(0 2)">'+flip(fixed(0,-76,12,headSide(b,1)))+"</g>"))
+    +line("M-"+(gap+1)+"-66Q0-54 "+(gap+5)+"-53",a.top,7)+dot(gap+7,-53,3.5,a.skin)+line("M"+(gap+1)+"-67Q2-68-"+(gap+4)+"-60",b.dress||b.top,6.6)+dot(-gap-6,-59,3.4,b.skin)+"</g>";
+}
+const PART={
+  person(a){const p=look(a,"");let s=figure(p,a.pose||"stand",a.holding);if(a.stop)s='<g hide="'+a.stop+'">'+s+'</g><g show="'+a.stop+'">'+figure(p,a.then||"stand",a.holding)+"</g>";return a.child==="yes"?'<g transform="scale(.62 .6)">'+s+"</g>":s},
+  pair:a=>couple(look(a,""),look(a,"2"),a.pose||"hug"),
+  dog(a){const c=a.coat||"#B5702F",d=shade(c,.72),l=shade(c,1.35),tail=(x,y)=>'<g about="'+x+" "+y+'" turn="-24 22" time=".18" way="back" ease="soft">'+line("M"+x+" "+y+"Q"+(x-9)+" "+(y-4)+" "+(x-10)+" "+(y-15),c,4)+"</g>";
+    const head=(x,y)=>'<g transform="translate('+x+" "+y+')"><g about="-4 6" turn="-3 4" time=".7" way="back" ease="soft"><ellipse rx="9" ry="8" fill="'+c+'"/><ellipse cx="8" cy="3" rx="6.5" ry="4.6" fill="'+l+'"/>'+dot(13.5,.8,1.9,INK)+dot(3,-2,1.4,INK)+area("M8 7q3 1 4-.5 1 6-1.5 6.5-2.5 0-2.5-6z","#F2707E")+area("M-6-7q-7 2-6 13 1 4 5 2 4-6 5-12z",d)+"</g></g>";
+    const pose=k=>k==="run"?'<ellipse cy="1" rx="22" ry="2.5" fill="#0B0D22" opacity=".22"/>'+bob([[-13,d,0],[11,d,1]].map(([x,q,o])=>swing(x,-17,o?-38:34,o?34:-38,.2,line("M"+x+"-17V-2",q,5))).join("")+tail(-17,-25)+line("M-12-23Q0-26 12-24",c,14)+[[-11,1],[13,0]].map(([x,o])=>swing(x,-17,o?-38:34,o?34:-38,.2,line("M"+x+"-17V-2",c,5.4))).join("")+head(21,-35)+line("M13-31l7 5","#E03A4C",3),4,.2)
+      :k==="sit"?'<ellipse cy="1" rx="17" ry="2.5" fill="#0B0D22" opacity=".22"/>'+tail(-12,-6)+area("M-14 0Q-18-20-2-30L10-32Q14-18 11 0z",c)+area("M4-28Q12-24 10-6L6-6Q8-18 2-24z",l)+line("M8-14V-2",d,5)+line("M10-14V-2",c,5.4)+line("M-8-3h8",d,6)+head(9,-40)+line("M3-34l9 3","#E03A4C",3)
+      :'<ellipse cy="1" rx="21" ry="2.5" fill="#0B0D22" opacity=".22"/>'+line("M-10-18V-2M14-18V-2",d,5)+tail(-17,-25)+line("M-12-23Q0-25 12-24",c,14)+line("M-14-18V-2M11-18V-2",c,5.4)+head(21,-36)+line("M13-32l7 5","#E03A4C",3);
+    return a.stop?'<g hide="'+a.stop+'">'+pose(a.pose||"run")+'</g><g show="'+a.stop+'">'+pose(a.then||"stand")+"</g>":pose(a.pose||"stand")},
+  car(a){const c=a.colour||"#E2402F",d=shade(c,.78),roll=x=>'<g transform="translate('+x+' -12)">'+dot(0,0,12,"#1C1B2B")+(a.stop==="0"?"":'<g about="0 0" turn="0 360" time=".7" way="loop"'+(a.stop?' until="'+a.stop+'"':"")+">")+dot(0,0,7,"#D9DEEA")+area("M-1.4-6.4h2.8v12.8h-2.8zM-6.4-1.4h12.8v2.8H-6.4z","#8C93AB")+(a.stop==="0"?"":"</g>")+dot(0,0,2,"#4B5068")+"</g>";
+    return'<ellipse rx="58" ry="4" fill="#0B0D22" opacity=".3"/>'+(a.lights==="yes"?'<path d="M50-27L125-44V-2L50-20z" fill="#FFF0B8 #FFF0B8" opacity=".22"/>':"")+'<g to="0 -1.3" time=".3" way="back"'+(a.stop?' until="'+a.stop+'"':"")+'><g transform="translate(-56 -54)">'
+      +(a.luggage==="yes"?area("M30-3h44v2.5H30z","#2B2D42")+'<rect x="33" y="-17" width="20" height="14" rx="2.5" fill="#8A5A34"/>'+area("M40-19h6v3h-6zM33-11h20v1.8H33z","#5E3A1F")+'<rect x="56" y="-14" width="15" height="11" fill="#2FA37A"/>'+area("M62.3-14h2.5v11h-2.5zM56-9.5h15v2H56zM63.5-14q-7-6-5-1zM63.5-14q7-6 5-1z","#FFD23F"):"")
+      +area("M2 36V24q0-9 11-11l9-1.5Q33-1 48-1h17q14 0 26 14.5l12 2.5q7 2 7 9v10q0 4-4 4H6q-4 0-4-3z",shade(c,1.12)+" "+c)+area("M2 30h108v5q0 4-4 4H6q-4 0-4-3z",d)+area("M29 13q8-10 19-10h4v11H28.5z","#BFE3F5")+area("M57 3h8q11 0 20 11H57z","#BFE3F5")
+      +(a.driver==="no"?"":area("M60 14q0-4 5-4.5 6 0 6.5 4.5z",a.top||"#2B4BFF")+dot(66.5,6.8,4,a.skin||"#F2BE96")+area("M62.3 6.5q-.4-5 4.4-5t4.4 3.6q-3-1.2-5-.6-1.6 1.4-2 3z",a.hair||"#3F2618"))
+      +area("M74 14l3-5 1.300.8-2.6 4.2z","#1C1B2B")+'<rect x="59" y="18" width="8" height="2" rx="1" fill="'+shade(c,.6)+'"/>'+area("M103 21q7 1 7 7h-6z","#FFF3C4")+area("M2 21h5v6H2z","#FFB03A")+"</g></g>"+roll(-30)+roll(32)},
+  plane(a){const c=a.colour||"#E2402F";return'<g to="0 -3" time="1.8" way="back" ease="soft">'+area("M-60-14L-78-44H-64L-44-20z",c)+area("M-20-6L-46 12h14L10-4z",shade("#E8EDF7",.8))+area("M-72-20Q-66-30-30-30H44Q70-28 76-16 70-2 44-2H-26Q-60-4-72-20z","#FFFFFF #D3DBEA")+area("M-70-16Q-30-10 75-14 70-2 44-2H-26Q-58-4-70-16z",c,' opacity=".9"')+area("M54-26q12 3 16 8H56z","#4B6B8C")+[-34,-22,-10,2,14,26,38].map(x=>'<rect x="'+x+'" y="-24" width="6" height="7" rx="2.5" fill="#5C86AD"/>').join("")+area("M0-10L-34 22h16L30-8z","#F4F7FD #B9C4D8")+'<rect x="-18" y="4" width="18" height="7" rx="3.5" fill="'+shade(c,.8)+'"/>'+area("M-60-20L-82-10h12l22-7z","#E8EDF7")+"</g>"},
+  house(a){const w=a.wall||"#FFF4E2",r=a.roof||"#4A4C6B",d=a.door||"#C8322F",lit=a.lit!=="no",gl=lit?"#FFE9A6 #FFC861":"#A9CDE4 #7FA9C6",win=(x,y)=>'<rect x="'+(x-2)+'" y="'+(y-2)+'" width="30" height="28" rx="1.5" fill="#7A4A2B"/><rect x="'+x+'" y="'+y+'" width="26" height="24" fill="'+gl+'"/>'+area("M"+(x+12)+" "+y+"h2v24h-2zM"+x+" "+(y+11)+"h26v2h-26z","#7A4A2B")+'<rect x="'+(x-4)+'" y="'+(y+26)+'" width="34" height="4" fill="'+(a.snow==="yes"?"#FFFFFF":shade(w,.85))+'"/>',leaf='<rect x="-46" y="-52" width="30" height="52" fill="'+d+'"/><rect x="-42" y="-47" width="22" height="16" rx="1.5" fill="'+shade(d,.8)+'"/><rect x="-42" y="-26" width="22" height="20" rx="1.5" fill="'+shade(d,.8)+'"/>'+dot(-20,-28,1.9,"#FFD98A");
+    return(lit?'<ellipse cy="-40" rx="130" ry="70" fill="glow #FFD98A" opacity=".5"/>':"")+'<rect x="38" y="-128" width="15" height="30" fill="#8A4B3C"/><rect x="35" y="-131" width="21" height="5" fill="'+(a.snow==="yes"?"#FFFFFF":"#6E3A30")+'"/>'+[0,1.1,2.2].map(t=>'<g from="0 0" to="10 -32" size=".6 2" fade=".5 0" time="3.3" wait="'+t+'" way="loop">'+dot(45,-137,5,"#FFFFFF")+"</g>").join("")
+      +'<rect x="-70" y="-76" width="140" height="76" fill="'+w+" "+shade(w,.9)+'"/>'+area("M-82-74L-50-114H50L82-74z",a.snow==="yes"?"#FFFFFF #DCE6F5":shade(r,1.15)+" "+r)+(a.snow==="yes"?area("M-82-74q8 9 16 1 8 9 17 1 9 8 17 0 8 9 17 0 8 8 16 0 9 9 17 0 8 8 16 0 9 9 16 0 8 8 16-2-60-6-148 0z","#FFFFFF"):'<rect x="-73" y="-76" width="146" height="4" fill="'+shade(r,.8)+'"/>')
+      +win(-6,-58)+win(34,-58)+'<rect x="-49" y="-55" width="36" height="55" fill="#7A4A2B"/><rect x="-46" y="-52" width="30" height="52" fill="'+(lit?"#FFE9A6 #FFD27A":"#5C4A3A")+'"/>'+(a.open?'<g hide="'+a.open+'">'+leaf+'</g><g show="'+a.open+'"><rect x="-46" y="-52" width="7" height="52" fill="'+shade(d,.75)+'"/></g>':leaf)+'<rect x="-52" y="-3" width="42" height="4" fill="#B9A58A"/>'},
+  tree(a){const k=a.kind||"round",sn=a.snow==="yes",c=a.colour||(k==="palm"?"#3E9B4F":k==="pine"?"#1F6B4A":"#3F8F4F"),sway=(y,s)=>'<g about="0 '+y+'" turn="-1.2 1.2" time="2.6" way="back" ease="soft">'+s+"</g>",cap=(y,w)=>sn?area("M0-"+(y+30)+"L-"+w+"-"+(y+8)+"q"+w/3+" 7 "+w*.66+" 0t"+w*.66+" 0 "+w*.66+" 0z","#FFFFFF"):"";
+    if(k==="palm")return'<ellipse rx="14" ry="2.5" fill="#0B0D22" opacity=".2"/>'+area("M-5 0Q-2-45 6-84L11-83Q4-45 5 0z","#A0703F #7A5230")+sway(-84,[[-46,-62],[-38,-90],[-14,-112],[28,-112],[52,-92],[60,-64]].map(([x,y],i)=>area("M8-86Q"+(x+8)/2+" "+(y-14)+" "+x+" "+y+"Q"+(x+12)/2+" "+(y+2)+" 8-82z",i%2?c:shade(c,.82))).join("")+dot(5,-81,4,"#6B4325")+dot(12,-80,4,"#7A4E2B"));
+    if(k==="pine")return'<ellipse rx="22" ry="3" fill="#0B0D22" opacity=".2"/><rect x="-4" y="-16" width="8" height="16" fill="#5A3A26"/>'+sway(-10,[[12,30,.8],[34,24,.92],[56,18,1.06]].map(([y,w,s])=>area("M0-"+(y+38)+"L-"+w+"-"+y+"Q0-"+(y-6)+" "+w+"-"+y+"z",shade(c,s))+(sn?area("M0-"+(y+38)+"L-"+w*.55+"-"+(y+15)+"q"+w*.18+" 6 "+w*.36+" 0t"+w*.37+" 0 "+w*.37+" 0z","#FFFFFF"):"")).join(""));
+    return'<ellipse rx="24" ry="3" fill="#0B0D22" opacity=".2"/>'+area("M-4.5 0L-3-40h6l1.5 40z","#6B4630")+sway(-34,dot(-15,-48,17,shade(c,.86))+dot(15,-47,18,shade(c,.8))+dot(0,-64,22,c)+dot(-7,-70,11,shade(c,1.16),' opacity=".6"')+(sn?area("M-20-72Q-14-88 0-87 15-88 20-72 12-78 6-73-2-79-8-73-15-78-20-72z","#FFFFFF"):""))}};
+const drawn=new Map();
+/* one part as script, standing at its place */
+function part([k,a]){
+  const at=(a.at||"0 0").split(/[ ,]+/),s=+(a.size||1),key=k+JSON.stringify(a);let t=drawn.get(key);
+  if(!t){if(drawn.size>80)drawn.clear();t=read('<g transform="translate('+at[0]+" "+at[1]+") scale("+(a.facing==="left"?-s:s)+" "+s+')">'+PART[k](a)+"</g>",null,true);drawn.set(key,t)}
+  return t[0];
+}
+const EASE={even:"linear",in:"ease-in",out:"ease-out",soft:"ease-in-out",spring:"cubic-bezier(.3,1.7,.5,1)"},pt=s=>s.split(/[ ,]+/);
+/* the numbers behind a moving group, with everything not mentioned filled in; null when it does not move */
+function motion(a){
+  if(!(a.from||a.to||a.turn||a.size||a.fade))return null;
+  const ends=(v,d)=>{const q=v?v.split(" "):[];return q.length>1?q:[d,q.length?q[0]:d]},way=a.way||"back",time=Math.max(.1,+(a.time||4)),wait=+(a.wait||0);
+  return{f:pt(a.from||"0 0"),e:pt(a.to||"0 0"),r:ends(a.turn,"0"),s:ends(a.size,"1"),o:ends(a.fade,"1"),way,time,wait,about:a.about?pt(a.about):null,ease:a.ease||(way==="loop"?"even":way==="once"?"out":"soft"),
+    n:a.until&&way!=="once"?Math.max(1,Math.round((+a.until-wait)/time)):0};
+}
+let made=0;
+/* the picture as moving SVG for the page; its styles are the .film rules */
+function play(raw,box){
+  const id="fe"+(++made),fills=new Map(),ink=v=>{if(!/ /.test(v))return v;if(!fills.has(v))fills.set(v,id+"-"+fills.size);return"url(#"+fills.get(v)+")"};
+  const go=t=>t.map(n=>{
+    const[k,a,c]=n;if(KIND[k].part)return go([part(n)]);
+    if(k!=="g"){const fs=k==="text"?Math.min(+(a["font-size"]||16),a.width?a.width/(Math.max(3,c.length)*.6):99):0;
+      const s=Object.keys(a).filter(x=>k!=="text"||!/^(font-size|width)$/.test(x)).map(x=>" "+x+'="'+(x==="fill"?ink(a[x]):a[x])+'"').join("");
+      return"<"+k+(a.fill?"":' fill="#2A2F55"')+s+(a.stroke?' stroke-linecap="round" stroke-linejoin="round"':"")+(k==="text"?' font-size="'+fs.toFixed(1)+'"'+(a.stroke?' paint-order="stroke"':"")+">"+c+"</text>":"/>")}
+    let inner=go(c);const q=motion(a);
+    if(q)inner='<g class="mv '+q.way+(q.about?"":" ct")+(q.n?" un":"")+'" style="--fx:'+q.f[0]+"px;--fy:"+q.f[1]+"px;--tx:"+q.e[0]+"px;--ty:"+q.e[1]+"px;--r0:"+q.r[0]+"deg;--r1:"+q.r[1]+"deg;--s0:"+q.s[0]+";--s1:"+q.s[1]+";--o0:"+q.o[0]+";--o1:"+q.o[1]+";--px:"+(q.about?q.about[0]:0)+"px;--py:"+(q.about?q.about[1]:0)+"px"+";--t:"+q.time+"s;--w:"+q.wait+"s;--e:"+EASE[q.ease]+(q.n?";--n:"+q.n:"")+'">'+inner+"</g>";
+    if(a.show)inner='<g class="sh" style="--w:'+a.show+'s">'+inner+"</g>";
+    if(a.hide)inner='<g class="hd" style="--w:'+a.hide+'s">'+inner+"</g>";
+    return a.transform||a.opacity?"<g"+(a.transform?' transform="'+a.transform+'"':"")+(a.opacity?' opacity="'+a.opacity+'"':"")+">"+inner+"</g>":inner}).join("");
+  const body=go(read(raw));
+  return'<svg viewBox="0 0 320 200"'+(box||"")+">"+defs(fills)+'<rect width="320" height="200" fill="#8FD3F4"/>'+body+"</svg>";
+}
+function defs(fills){let s="";fills.forEach((id,v)=>{const p=v.split(" ");s+=p[0]==="glow"?'<radialGradient id="'+id+'"><stop offset="0" stop-color="'+p[1]+'"/><stop offset=".35" stop-color="'+p[1]+'" stop-opacity=".55"/><stop offset="1" stop-color="'+p[1]+'" stop-opacity="0"/></radialGradient>':'<linearGradient id="'+id+'" x1="0" y1="0" '+(p[2]?'x2="1" y2="0"':'x2="0" y2="1"')+'><stop offset="0" stop-color="'+p[0]+'"/><stop offset="1" stop-color="'+p[1]+'"/></linearGradient>'});return s?"<defs>"+s+"</defs>":""}
+const kept=new Map(),clean=raw=>{if(!raw||typeof raw!=="string")return"";if(kept.has(raw))return kept.get(raw);const s=write(read(raw));if(kept.size>30)kept.clear();kept.set(raw,s);return s};
+return{read,write,clean,play,motion,part,defs,KIND,EASE};
+})();
+/*/film-engine*/
+const safeFilm=FILM.clean;/* a picture made from the person's own words, taken apart and rebuilt before it is shown */
 /* when each film was started, so that redrawing the page (a tick on the list, a change from the other phone) carries on
    from the same moment instead of starting again */
 const filmAt={};let filmEnd=0;
 function filmHTML(ev,id){
   const k=filmOf(ev);if(!k)return"";const t0=filmAt[id]||(filmAt[id]=Date.now());
-  return'<div class="film" role="img" aria-label="'+(k==="drive"?"A car driving home at dusk, arriving at a lit house, and a hug on the doorstep":esc("A moving picture: "+(ev.film.text||ev.title)))+'" style="--dl:-'+((Date.now()-t0)/1000).toFixed(2)+'s">'+(k==="drive"?driveHome(ev,(Date.now()-t0)/1000):ownFilm(ev.film.art))+"</div>";
+  return'<div class="film" role="img" aria-label="'+(k==="drive"?"A car driving home at dusk, arriving at a lit house, and a hug on the doorstep":esc("A moving picture: "+(ev.film.text||ev.title)))+'" style="--dl:-'+((Date.now()-t0)/1000).toFixed(2)+'s">'+(k==="drive"?driveHome(ev,(Date.now()-t0)/1000):FILM.play(ev.film.art))+"</div>";
 }
 /* two friendly toots as the car sets off; being part of the tap that opened the page, it also lets the fanfare sound later */
 function toot(){
@@ -1700,7 +1876,7 @@ function syncForm(){
   $("f-ppv").innerHTML=posterHTML({title:pEv.title,icon:"",scene:pEv.scene,art:pEv.art},false)+"<span><b>"+esc(own?"Your own picture":sName)+"</b><small>"+(own?"Drawn from your words"+(draft.artText?": “"+esc(draft.artText)+"”.":"."):autoPick?($("f-title").value.trim()?"Suggested from the words in the name. It changes as you type; pick another below if you prefer.":"Type a name and a poster is suggested here."):"Your choice. Pick Suggest one from the name to go back to suggestions.")+"</small></span>";p.lastElementChild.textContent=$("f-title").value.trim()||"Your countdown";
 }
 /* the "On the day" box */
-let filmNote="",filmShown="",filmFor="",filmGaveUp="";
+let filmNote="",filmShown="",filmFor="",filmGaveUp="",filmStage="",changeNote="",changeGaveUp="";
 /* the words describe a whole picture ("own") or how the drive home ends ("end"); each keeps its own words and drawing */
 const draftFilm=()=>{const k=$("f-film").value,own=draft.films.own,end=draft.films.end,place=$("f-film-place").value.trim();
   if(k==="none")return{k};
@@ -1711,17 +1887,21 @@ function syncDay(){
   $("f-day-box").hidden=!isAdmin;if(!isAdmin)return;
   const pick=$("f-film").value,ev=draftDay(),k=pick==="own"?(draft.films.own.art?"own":""):filmOf(ev),h=homeTown(Object.assign({},ev,{film:null})),drive=k==="drive";
   const now4=pick==="none"?"":drive?"end":"own";
-  if(now4!==filmFor){filmFor=now4;if(now4)$("f-film-text").value=draft.films[now4].text}
+  if(now4!==filmFor){filmFor=now4;$("f-film-change").value=changeNote="";if(now4)$("f-film-text").value=draft.films[now4].text}
   const mine=draft.films[now4]||{};
   $("f-film-home").hidden=!drive;$("f-film-own").hidden=!now4;$("f-film-play").hidden=!k;
   $("f-film-place").placeholder=h.town||"Town or village";
   $("f-film-ask").textContent=drive?"How should it end? Use your own words":"Describe it in your own words";
   $("f-film-text").placeholder=drive?"Leave empty for the two of you hugging at the door":"e.g. a train arriving at a snowy station and two people hugging";
-  if(!$("f-film-make").disabled)$("f-film-make").textContent=mine.art?"Make it again":drive?"Make this ending":"Make it";
+  const busy=$("f-film-make").disabled,other=$("f-film-text").value.replace(/\s+/g," ").trim()!==mine.made;
+  if(!busy){$("f-film-make").textContent=mine.art?(other?"Make it from these words":"Make a fresh one"):drive?"Make this ending":"Make it";$("f-film-amend-go").textContent="Change it"}
+  $("f-film-amend").hidden=!mine.art||busy&&filmStage!=="change";$("f-film-amend-go").disabled=busy;
+  $("f-film-undo").hidden=!mine.prev||busy;$("f-film-undo").textContent=mine.prev&&mine.prev.newer?"Use the newer one again":"Go back to the one before";
   $("f-film-make").hidden=drive&&!$("f-film-text").value.trim();
-  $("f-film-note").textContent=filmNote||(!now4?"":mine.art?(drive?"The drive now ends your way. Clear the words to go back to the hug.":"Made from your words. Preview it, or make it again for a different version."):
+  $("f-film-amend-note").innerHTML=changeNote;
+  $("f-film-note").innerHTML=filmNote||(!now4?"":mine.art?(drive?"The drive now ends your way. Clear the words to go back to the hug, or change part of it in the box below.":"Made from your words. To change part of it, use the box below the picture."):
     drive?(pick==="auto"?"Suggested from the name: Driving home. ":"")+"It ends with a hug at the door, unless you describe something else. The town goes on the road signs.":
-    "The app makes an animated drawing from your words. It takes up to half a minute.");
+    "The app makes a short animated film from your words. The more you say (who, where, what happens, the weather, the ending), the better. It takes a minute or two.");
   $("f-conf-yes").setAttribute("aria-pressed",!draft.noconf);$("f-conf-no").setAttribute("aria-pressed",!!draft.noconf);
   const now=k?JSON.stringify([k,ev.film,h]):"";if(filmShown&&filmShown!==now)hideFilm();
 }
@@ -1738,22 +1918,44 @@ $("f-film-place").addEventListener("input",()=>{if($("f-film").value==="auto")$(
 $("f-film-play").addEventListener("click",playFilm);
 $("f-conf-yes").addEventListener("click",()=>{draft.noconf=false;syncDay()});
 $("f-conf-no").addEventListener("click",()=>{draft.noconf=true;syncDay()});
-/* words typed but not yet made into a picture */
+/* words typed but not yet made into a picture, and a change typed but not yet made */
+const filmTyped=id=>$(id).value.replace(/\s+/g," ").trim();
 const filmWaiting=()=>{const f=isAdmin&&draft.films[filmFor],w=f?f.text.replace(/\s+/g," ").trim():"";return w.length>2&&w!==f.made&&w!==filmGaveUp?w:""};
-async function makeFilm(){
-  const kind=filmFor,f=draft.films[kind],words=$("f-film-text").value.replace(/\s+/g," ").trim(),btn=$("f-film-make"),mine=draft;
-  if(!f||btn.disabled)return;
-  if(words.length<3){filmNote="Describe it first, in a few words or a sentence.";syncDay();$("f-film-text").focus();return}
-  btn.disabled=true;btn.textContent="Making it...";filmNote=(kind==="end"?"Making your ending":"Making your moving picture")+". This takes up to half a minute...";syncDay();let art="";
-  try{
-    const d=await api("POST","draw",{text:words,title:$("f-title").value.trim(),film:true,end:kind==="end"});art=safeFilm(d.art);
-    if(mine!==draft)return;
-    if(art){f.art=art;f.text=f.made=words;filmNote="";
-      if($("f-film").value!=="none")$("f-film").value=kind==="end"?"drive":"own"}else filmNote=ART_MSG[d.error]||"That did not work. Try again.";
-  }catch(e){filmNote=e.code==="offline"?"This needs a connection. Try again when you are online.":e.code==="busy"?ART_MSG.busy:"That did not work. Check your connection and try again."}
-  finally{if(mine===draft){btn.disabled=false;filmGaveUp=art?"":words;syncDay();if(art&&filmFor===kind)playFilm(kind==="end")}}
+const changeWaiting=()=>{const f=isAdmin&&draft.films[filmFor],w=f&&f.art?filmTyped("f-film-change"):"";return w.length>2&&w!==changeGaveUp?w:""};
+/* asks for a picture and waits for it: it is made in the background, so a locked phone or a lost signal does no harm */
+async function awaitFilm(ask,mine,stage){
+  const until=Date.now()+9e5,d=await api("POST","draw",Object.assign({film:true,title:$("f-title").value.trim()},ask));
+  if(!d.job)return d;
+  for(let tries=0;Date.now()<until&&mine===draft;){
+    await new Promise(done=>setTimeout(done,3000));
+    try{const j=await api("GET","draw/"+d.job);tries=0;if(j.state==="done"||j.state==="failed")return j;stage(j.state)}
+    catch(e){if(e.code!=="offline"&&++tries>4)throw e}
+  }
+  return{error:"slow"};
 }
-$("f-film-make").addEventListener("click",makeFilm);
+/* makes the picture, or (when change is true) changes the one there is; the one before is kept to go back to */
+async function makeFilm(change){
+  change=change===true;
+  const kind=filmFor,f=draft.films[kind],words=filmTyped("f-film-text"),what=filmTyped("f-film-change"),btn=$("f-film-make"),mine=draft;
+  if(!f||btn.disabled||change&&!f.art)return;
+  const note=t=>{if(change)changeNote=t;else filmNote=t},done=()=>{btn.disabled=false;filmStage=""};
+  if((change?what:words).length<3){note(change?"Say what you would like changed, in a few words.":"Describe it first, in a few words or a sentence.");syncDay();$(change?"f-film-change":"f-film-text").focus();return}
+  const say=t=>{note(t+'<span class="filmbar" style="display:block;margin-top:8px"><i></i></span>');syncDay()};
+  btn.disabled=true;filmStage=change?"change":"make";$(change?"f-film-amend-go":"f-film-make").textContent=change?"Changing it...":"Making it...";changeNote=filmNote="";
+  say((change?"Making your change":kind==="end"?"Making your ending":"Making your moving picture")+". This takes a minute or two. Your phone can lock, but keep this screen open.");let art="",shown="drawing";
+  try{
+    const d=await awaitFilm(change?{text:f.made,art:f.art,change:what,end:kind==="end"}:{text:words,end:kind==="end"},mine,st=>{
+      if(st==="checking"&&shown!==st&&mine===draft){shown=st;const p=$(change?"f-film-amend-note":"f-film-note").firstChild,t=change?"Changed. Now looking it over...":"Drawn. Now looking it over and improving it...";if(p){p.textContent=t;(change?changeNote=t:filmNote=t)}}});
+    art=safeFilm(d.art);if(mine!==draft)return;
+    if(art){f.prev=f.art?{art:f.art,made:f.made}:null;f.art=art;if(!change)f.text=f.made=words;filmNote="";changeNote=change?"Changed. Ask for something else, or go back if you liked it better before.":"";$("f-film-change").value="";
+      if($("f-film").value!=="none")$("f-film").value=kind==="end"?"drive":"own"}else note(ART_MSG[d.error]||"That did not work. Try again.");
+  }catch(e){note(e.code==="offline"?"This needs a connection. Try again when you are online.":e.code==="busy"?ART_MSG.busy:"That did not work. Check your connection and try again.")}
+  finally{if(mine===draft){done();if(change)changeGaveUp=art?"":what;else filmGaveUp=art?"":words;syncDay();if(art&&filmFor===kind)playFilm(kind==="end")}}
+}
+$("f-film-make").addEventListener("click",()=>makeFilm());
+$("f-film-amend-go").addEventListener("click",()=>makeFilm(true));
+$("f-film-change").addEventListener("input",()=>{if(changeNote){changeNote="";syncDay()}});
+$("f-film-undo").addEventListener("click",()=>{const f=draft.films[filmFor],p=f&&f.prev;if(!p)return;f.prev={art:f.art,made:f.made,newer:!p.newer};f.art=p.art;f.text=f.made=p.made;$("f-film-text").value=f.text;filmNote=changeNote="";syncDay();playFilm(filmFor==="end")});
 function openEditor(ev,from){
   if(!canWrite)return;
   buildForm();
@@ -1768,8 +1970,8 @@ function openEditor(ev,from){
   $("f-by").value=ev&&profiles[ev.by]?ev.by:"";
   if(ev&&ev.createdAt){const c=new Date(ev.createdAt);$("f-added").value=c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate())}else $("f-added").value="";
   draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:ev.auto?"":safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};
-  {const f=ev&&!ev.auto&&ev.film||null;draft.noconf=!!(ev&&ev.noconf);const had=k=>{const art=f&&f.k===k?safeFilm(f.art):"",text=art&&f.text||"";return{art,text,made:text}};draft.films={own:had("own"),end:had("drive")};filmFor=filmGaveUp="";
-    $("f-film").value=f&&f.k&&(f.k!=="own"||draft.films.own.art)?f.k:"auto";$("f-film-place").value=f&&f.place||"";$("f-film-text").value="";$("f-film-make").disabled=false;filmNote="";hideFilm()}
+  {const f=ev&&!ev.auto&&ev.film||null;draft.noconf=!!(ev&&ev.noconf);const had=k=>{const art=f&&f.k===k?safeFilm(f.art):"",text=art&&f.text||"";return{art,text,made:text}};draft.films={own:had("own"),end:had("drive")};filmFor=filmGaveUp=changeGaveUp=changeNote=filmStage="";
+    $("f-film").value=f&&f.k&&(f.k!=="own"||draft.films.own.art)?f.k:"auto";$("f-film-place").value=f&&f.place||"";$("f-film-text").value=$("f-film-change").value="";$("f-film-make").disabled=false;filmNote="";hideFilm()}
   $("f-art-text").value=draft.artText;artNote="";$("f-art-go").disabled=false;$("f-art-go").textContent=draft.art?"Draw it again":"Draw it";
   $("form-title").textContent=ev?(ev.auto?"Change how it looks":"Edit date"):"New date";$("form").classList.toggle("autoedit",!!(ev&&ev.auto));
   $("f-title").value=ev?ev.title:"";
@@ -1859,7 +2061,7 @@ $("f-title").addEventListener("input",e=>{
 });
 $("f-sugg-yes").addEventListener("click",()=>{draft.color=draft.sugg;syncForm()});
 /* draw a poster from the person's own words */
-const ART_MSG={short:"Type a few words first, like “sailing boat at sunset”.",limit:"That is the limit of 40 drawings for today. Try again tomorrow.",off:"Drawing is not switched on for this site yet.",busy:"The drawing service is busy. Try again in a minute.",slow:"That took too long. Try again, or use simpler words.",refused:"That one could not be drawn. Try describing it differently.",empty:"That one could not be drawn. Try describing it differently."};
+const ART_MSG={short:"Type a few words first, like “sailing boat at sunset”.",limit:"That is the limit for drawings today. Try again tomorrow.",off:"Drawing is not switched on for this site yet.",busy:"The drawing service is busy. Try again in a minute.",slow:"That took too long. Try again, or use simpler words.",refused:"That one could not be drawn. Try describing it differently.",empty:"That one could not be drawn. Try describing it differently."};
 $("f-art-go").addEventListener("click",async()=>{
   const words=$("f-art-text").value.replace(/\s+/g," ").trim(),btn=$("f-art-go");
   if(words.length<3){artNote=ART_MSG.short;syncForm();$("f-art-text").focus();return}
@@ -1889,11 +2091,12 @@ $("form").addEventListener("submit",async e=>{
   else{y=+$("f-year").value;m=+$("f-month").value}
   /* described but not made yet: make it now and show it, rather than lose the words */
   if(isAdmin&&$("f-film-make").disabled)return fail("Your moving picture is still being made. Tap Save when it appears.");
-  if(filmWaiting()){
-    const mine=draft,btn=$("f-save"),was=btn.textContent;btn.disabled=true;btn.textContent="Making your picture...";await makeFilm();
+  const fresh=!!filmWaiting();
+  if(fresh||changeWaiting()){
+    const mine=draft,btn=$("f-save"),was=btn.textContent;btn.disabled=true;btn.textContent=fresh?"Making your picture...":"Changing your picture...";await makeFilm(!fresh);
     if(mine!==draft)return;btn.disabled=false;btn.textContent=was;
-    if(filmGaveUp)return fail("Your moving picture could not be made. Tap Save again to save without it.");
-    $("f-day-box").scrollIntoView({block:"center",behavior:reduced?"auto":"smooth"});return fail("Here is your moving picture. Tap Save to keep it.");
+    if(fresh?filmGaveUp:changeGaveUp)return fail(fresh?"Your moving picture could not be made. Tap Save again to save without it.":"Your change could not be made. Tap Save again to save the picture as it was.");
+    $("f-film-pv").scrollIntoView({block:"center",behavior:reduced?"auto":"smooth"});return fail("Here is your moving picture. Tap Save to keep it.");
   }
   const old=editing&&events.find(x=>x.id===editing);
   if(!old&&!me){
@@ -1942,6 +2145,7 @@ async function api(method,path,body){
   if(r.status===401)throw{code:"auth"};
   if(r.status===409)throw{code:"claimed"};
   if(r.status===429)throw{code:"busy"};
+  if(r.status===503)throw{code:"offline"};/* the site itself is switched off for a while: keep changes on the phone and send them later */
   if(!r.ok)throw{code:"http",status:r.status};
   return r.json();
 }
@@ -2160,7 +2364,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798372773";
+const BUILD="1798492415";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}

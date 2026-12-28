@@ -1,5 +1,5 @@
 // What happens on the day itself, chosen per event by the administrator only: a moving picture on the event's page.
-import { sanitizeFilm } from "./art.mts";
+import { FILM } from "./film-engine.js";
 
 // k: "none" (no moving picture), "drive" (the built-in drive home, with its own ending if there is art) or "own" (made from
 // the person's words).
@@ -11,12 +11,12 @@ export function cleanFilm(v: unknown): Film | null {
   if (f.k === "none") return { k: "none" };
   if (f.k === "drive") {
     const place = String(f.place ?? "").replace(/[^\p{L}\p{M}\s'’.-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24);
-    const end = f.art ? sanitizeFilm(f.art) : "";
-    return { k: "drive", ...(place ? { place } : {}), ...(end ? { text: String(f.text ?? "").slice(0, 200).trim(), art: end } : {}) };
+    const end = FILM.clean(String(f.art ?? ""));
+    return { k: "drive", ...(place ? { place } : {}), ...(end ? { text: String(f.text ?? "").slice(0, 400).trim(), art: end } : {}) };
   }
   if (f.k === "own") {
-    const art = sanitizeFilm(f.art);
-    if (art) return { k: "own", text: String(f.text ?? "").slice(0, 200).trim(), art };
+    const art = FILM.clean(String(f.art ?? ""));
+    if (art) return { k: "own", text: String(f.text ?? "").slice(0, 400).trim(), art };
   }
   return null;
 }

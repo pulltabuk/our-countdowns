@@ -10,3 +10,8 @@
   for = "/fonts/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# the still-picture renderer that lets the AI look at the films it makes
+[functions."film-studio"]
+  included_files = ["node_modules/@resvg/resvg-wasm/index_bg.wasm"]
+  external_node_modules = ["@resvg/resvg-wasm"]
