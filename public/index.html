@@ -1909,6 +1909,7 @@ function syncDay(){
     drive?(pick==="auto"?"Suggested from the name: Driving home. ":"")+"It ends with a hug at the door, unless you describe something else. The town goes on the road signs.":
     "The app makes a short animated film from your words. The more you say (who, where, what happens, the weather, the ending), the better. It takes one to three minutes.");
   $("f-conf-yes").setAttribute("aria-pressed",!draft.noconf);$("f-conf-no").setAttribute("aria-pressed",!!draft.noconf);
+  growBox("f-film-text");growBox("f-film-change");
   const now=k?JSON.stringify([k,ev.film,h]):"";if(filmShown&&filmShown!==now)hideFilm();
 }
 function hideFilm(){filmShown="";$("f-film-pv").innerHTML="";$("f-film-play").textContent="Preview"}
@@ -1924,6 +1925,8 @@ $("f-film-place").addEventListener("input",()=>{if($("f-film").value==="auto")$(
 $("f-film-play").addEventListener("click",playFilm);
 $("f-conf-yes").addEventListener("click",()=>{draft.noconf=false;syncDay()});
 $("f-conf-no").addEventListener("click",()=>{draft.noconf=true;syncDay()});
+/* the boxes grow with what is typed, so nothing is cut off */
+const growBox=id=>{const e=$(id);e.style.height="";if(e.scrollHeight>e.clientHeight)e.style.height=e.scrollHeight+e.offsetHeight-e.clientHeight+"px"};
 /* words typed but not yet made into a picture, and a change typed but not yet made */
 const filmTyped=id=>$(id).value.replace(/\s+/g," ").trim();
 const filmWaiting=()=>{const f=isAdmin&&draft.films[filmFor],w=f?f.text.replace(/\s+/g," ").trim():"";return w.length>2&&w!==f.made&&w!==filmGaveUp?w:""};
@@ -1960,7 +1963,7 @@ async function makeFilm(change){
 }
 $("f-film-make").addEventListener("click",()=>makeFilm());
 $("f-film-amend-go").addEventListener("click",()=>makeFilm(true));
-$("f-film-change").addEventListener("input",()=>{if(changeNote){changeNote="";syncDay()}});
+$("f-film-change").addEventListener("input",()=>{if(changeNote){changeNote="";syncDay()}growBox("f-film-change")});
 $("f-film-undo").addEventListener("click",()=>{const f=draft.films[filmFor],p=f&&f.prev;if(!p)return;f.prev={art:f.art,made:f.made,newer:!p.newer};f.art=p.art;f.text=f.made=p.made;$("f-film-text").value=f.text;filmNote=changeNote="";syncDay();playFilm(filmFor==="end")});
 function openEditor(ev,from){
   if(!canWrite)return;
@@ -2370,7 +2373,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798493738";
+const BUILD="1798497591";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}

@@ -6,7 +6,8 @@ import { sanitizeArt } from "../lib/art.mts";
 import { drawArt } from "../lib/draw.mts";
 import { titleFromSlug } from "../lib/due.mts";
 import { FILM } from "../lib/film-engine.js";
-import { filmJob, startFilm } from "../lib/film-job.mts";
+import type { Ask } from "../lib/film-make.mts";
+import { filmJob, saveJob, startFilm, waitingFilm } from "../lib/film-job.mts";
 import { dayChoices } from "../lib/film.mts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
@@ -205,6 +206,10 @@ export default async (req: Request, context: Context) => {
     const tidy = (v: unknown, max: number) => str(v, max).replace(/[<>]/g, " ").replace(/\s+/g, " ").trim();
     const words = tidy(b.text, film ? 400 : 80), change = film ? tidy(b.change, 300) : "", art = change ? FILM.clean(String(b.art ?? "")) : "";
     if (art ? change.length < 3 : words.length < 3) return json({ error: "short" });
+    const ask: Ask = { words, title: tidy(b.title, 60), ending: !!b.end, ...(art ? { art, change } : {}) };
+    const had = film ? await waitingFilm(ask) : null;
+    if (had && had.job.state === "done") { await saveJob(had.id, { ...had.job, seen: true }); return json({ art: had.job.art }); }
+    if (had) return json({ job: had.id });
     const dayKey = "draw/" + new Date().toISOString().slice(0, 10);
     const used = Number(await s.get(dayKey)) || 0, cost = !film ? 1 : art ? 2 : 5;
     if (used + cost > 40) return json({ error: "limit" });
@@ -214,12 +219,13 @@ export default async (req: Request, context: Context) => {
       return drawn.ok ? json({ art: drawn.art, words }) : json({ error: drawn.why });
     }
     // a film takes a minute or two, longer than a reply may: it is made in the background and the phone asks for it
-    const job = await startFilm({ words, title: tidy(b.title, 60), ending: !!b.end, ...(art ? { art, change } : {}) }, req.url);
+    const job = await startFilm(ask, req.url);
     return json(job ? { job } : { error: "failed" });
   }
   if (head === "draw" && req.method === "GET") {
     if (!isAdmin) return json({ error: "admin" }, 403);
     const job = await filmJob(id || "");
+    if (job?.state === "done" && !job.seen) await saveJob(id!, { ...job, seen: true });
     return json(!job ? { state: "failed", error: "failed" } : { state: job.state, ...(job.art ? { art: job.art } : {}), ...(job.why ? { error: job.why } : {}) });
   }
 

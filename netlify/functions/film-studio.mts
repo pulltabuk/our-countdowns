@@ -7,11 +7,10 @@ export default async (req: Request) => {
   const { id } = (await req.json().catch(() => ({}))) as { id?: unknown };
   const job = await filmJob(String(id ?? ""));
   if (!job || job.state !== "new" || !job.ask) return; // unknown, or already being worked on
-  const { at, ask } = job;
-  await saveJob(String(id), { at, state: "drawing" });
-  const made = await makeFilm(ask, (state) => saveJob(String(id), { at, state: state as "drawing" }));
+  await saveJob(String(id), { ...job, state: "drawing" });
+  const made = await makeFilm(job.ask, (state) => saveJob(String(id), { ...job, state: state as "drawing" }));
   console.log("film", made.ok ? JSON.stringify([made.tokens, made.steps]) : made.why);
-  await saveJob(String(id), made.ok ? { at, state: "done", art: made.art } : { at, state: "failed", why: made.why });
+  await saveJob(String(id), made.ok ? { ...job, state: "done", art: made.art } : { ...job, state: "failed", why: made.why });
   await tidyJobs().catch(() => {});
 };
 
