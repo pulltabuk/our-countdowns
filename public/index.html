@@ -208,7 +208,7 @@ form.autoedit [data-own]{display:none!important}
 .ahead div.gone{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .ahead b{display:flex;align-items:center;gap:10px}
 .tk2{width:1.55em;height:1.55em;flex:none;display:block}
-.noanim .card::before,.noanim .card::after,.noanim .pz{animation:none!important}.noanim .card.s-today{animation:none!important}.ahead div.now{background:var(--ink);color:var(--c)}
+.noanim .card::before,.noanim .card::after,.noanim .pz{animation:none!important}.noanim .card.s-today{animation:none!important}.card.au::before,.card.au::after,.au .pz,.card.au.s-today{animation:none!important}.ahead div.now{background:var(--ink);color:var(--c)}
 .ahead b{font-family:var(--display);font-size:1.15rem;white-space:nowrap}
 
 /* special days */
@@ -276,9 +276,6 @@ form.autoedit [data-own]{display:none!important}
 /* people */
 .av{display:inline-grid;place-items:center;border-radius:50%;background:var(--ink,var(--fg));color:var(--c,var(--bg));font-weight:800;object-fit:cover;flex:none;overflow:hidden;width:44px;height:44px;font-size:1.1rem}
 .av.sm{width:28px;height:28px;font-size:.8rem}.av.lg{width:64px;height:64px;font-size:1.6rem}.av.xl{width:96px;height:96px;font-size:2.4rem}
-.pinseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.pinseg button{border-radius:14px;padding:12px 6px;min-height:52px;font-weight:700;font-size:.9375rem;text-align:center;box-shadow:0 0 0 1.5px var(--ink) inset}
-.pinseg button[aria-pressed="true"]{background:var(--ink);color:var(--c);box-shadow:none}
 .byline{display:flex;align-items:center;gap:14px;border-top:1.5px solid color-mix(in srgb,var(--ink) 25%,transparent);padding-top:22px}
 .autob .pi{width:64px;height:64px;vertical-align:0}
 .byline b{display:block;font-family:var(--display);font-size:1.2rem}.byline span{font-size:.875rem;opacity:.85}
@@ -539,7 +536,6 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
   .trow{flex-wrap:wrap}
   .tl-ends{flex-direction:column;align-items:flex-start;gap:6px}
   .byline,.claim,.picked,.sugg,.merow{flex-wrap:wrap}
-  .pinseg{grid-template-columns:1fr}
   .dbar .chip{padding:8px 14px}
 }
 
@@ -752,15 +748,16 @@ try{(function(){
   <form class="panel" id="form" role="dialog" aria-label="Edit date" novalidate>
     <div class="phead"><h2 id="form-title">New date</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
     <div class="preview" id="f-preview"><span id="f-pz"></span><b>Your countdown</b></div>
-    <div class="fld" data-own><label for="f-title">Name</label>
-      <input class="inp" id="f-title" maxlength="60" placeholder="Trip To Lisbon" autocomplete="off" autocapitalize="words"></div>
+    <div class="fld"><label for="f-title">Name</label>
+      <input class="inp" id="f-title" maxlength="60" placeholder="Trip To Lisbon" autocomplete="off" autocapitalize="words">
+      <p class="hint" id="f-auto-note" hidden></p></div>
     <div class="fld" data-own><span class="lab">Do you know the exact day?</span>
       <div class="seg"><button type="button" id="f-mode-day" aria-pressed="true">Yes, exact day</button><button type="button" id="f-mode-month" aria-pressed="false">No, just the month</button></div></div>
     <div class="fld" id="f-day-wrap" data-own><label for="f-date">Date</label><input class="inp" id="f-date" type="date"></div>
-    <div class="fld" id="f-time-wrap" data-own><label for="f-time">Time (optional)</label>
+    <div class="fld" id="f-time-wrap"><label for="f-time">Time (optional)</label>
       <div class="trow"><input class="inp" id="f-time" type="time"><button type="button" class="mini ghost" id="f-time-clear">No time</button></div>
       <p class="hint">Leave it empty if you don't know the time yet. You can add it later.</p></div>
-    <div class="fld" data-own><label for="f-loc">Location (optional)</label>
+    <div class="fld"><label for="f-loc">Location (optional)</label>
       <input class="inp" id="f-loc" maxlength="80" placeholder="King's Cross Station, London" autocomplete="off" autocapitalize="words">
       <div class="sug" id="f-loc-sug" hidden></div>
       <div class="picked" id="f-loc-picked" hidden></div>
@@ -775,13 +772,13 @@ try{(function(){
     <div class="fld"><label for="f-scene">Poster picture</label>
       <div class="ppv" id="f-ppv"></div>
       <select class="inp" id="f-scene"><option value="auto">Suggest one from the name</option><option value="city">City skyline</option><option value="beach">Beach and palm</option><option value="mountains">Mountains</option><option value="ski">Ski slope</option><option value="sea">Ocean liner</option><option value="country">Countryside</option><option value="home">House on a hill</option><option value="xmas">Winter night</option><option value="party">Celebration</option><option value="cake">Birthday cake</option><option value="heart">Heart</option><option value="concert">Concert</option><option value="theatre">Theatre curtain</option><option value="football">Football</option><option value="dinner">Dinner table</option><option value="train">Train</option><option value="plane">Aeroplane</option><option value="car">Road trip</option><option value="camping">Camping</option><option value="halloween">Halloween</option><option value="fireworks">Fireworks</option><option value="retire">Deckchair at sunset</option><option value="grad">Graduation cap</option><option value="baby">Pram</option><option value="golf">Golf green</option><option value="run">Finish line</option><option value="garden">Flowers</option></select>
-      <div class="artbox" id="f-art-wrap" data-own>
+      <div class="artbox" id="f-art-wrap">
         <label for="f-art-text">Or describe your own picture</label>
         <div class="tadd"><input class="inp" id="f-art-text" maxlength="80" autocomplete="off" placeholder="e.g. tower block with a sun"><button type="button" class="mini" id="f-art-go">Draw it</button></div>
         <p class="hint" id="f-art-note"></p>
         <button type="button" class="mini ghost" id="f-art-clear" hidden>Remove my picture</button>
       </div></div>
-    <div class="filmbox" id="f-day-box" data-own hidden>
+    <div class="filmbox" id="f-day-box" hidden>
       <div class="fld"><span class="lab">On the day<small>Only you see these choices. Your partner just sees the result on the day.</small></span></div>
       <div class="fld"><label for="f-film">Moving picture on the event page</label>
         <select class="inp" id="f-film"><option value="auto">Suggest one from the name</option><option value="none">No moving picture</option><option value="drive">Driving home</option><option value="own">My own, from a description</option></select></div>
@@ -797,13 +794,13 @@ try{(function(){
       <div class="fld"><span class="lab">Confetti on the day?</span>
         <div class="seg"><button type="button" id="f-conf-yes" aria-pressed="true">Yes</button><button type="button" id="f-conf-no" aria-pressed="false">No</button></div></div>
     </div>
-    <div class="fld" data-own><span class="lab">How are you getting there?</span><div class="tr" id="f-transport"></div></div>
+    <div class="fld"><span class="lab">How are you getting there?</span><div class="tr" id="f-transport"></div></div>
     <div class="fld" data-own><span class="lab">Who can see this?</span>
       <div class="seg"><button type="button" id="f-vis-all" aria-pressed="true">Both of us</button><button type="button" id="f-vis-me" aria-pressed="false">Only me</button></div>
       <p class="hint" id="f-vis-hint"></p></div>
     <label class="check" for="f-important"><input type="checkbox" id="f-important"> Important (show twice as tall)</label>
     <label class="check" for="f-repeat" data-own><input type="checkbox" id="f-repeat"> Repeats every year (birthdays, anniversaries)</label>
-    <div class="fld" data-own><label for="f-flag-q">Country flags (up to 3)</label>
+    <div class="fld"><label for="f-flag-q">Country flags (up to 3)</label>
       <div class="fchips" id="f-flags" hidden></div>
       <input class="inp" id="f-flag-q" placeholder="Search for a country" autocomplete="off" autocapitalize="words">
       <div class="sug" id="f-flag-res" hidden></div>
@@ -814,11 +811,12 @@ try{(function(){
       <p class="hint">So the event shows who added it. You only need to do this once on each phone.</p></div>
     <div class="fld" data-own id="f-by-wrap" hidden><label for="f-by">Added by</label><select class="inp" id="f-by"></select></div>
     <div class="fld" data-own id="f-added-wrap" hidden><label for="f-added">Added on</label><input class="inp" id="f-added" type="date"></div>
-    <div class="fld" data-own><label for="f-note">Note (optional)</label><textarea class="inp" id="f-note" rows="2" maxlength="200" placeholder="Flights booked, passports checked"></textarea></div>
+    <div class="fld"><label for="f-note">Note (optional)</label><textarea class="inp" id="f-note" rows="2" maxlength="200" placeholder="Flights booked, passports checked"></textarea></div>
     <div class="err" id="f-err" hidden></div>
     <div class="acts">
       <button class="btn" type="submit" id="f-save">Save</button>
       <button class="btn danger" type="button" id="f-delete" hidden>Delete</button>
+      <button class="btn danger" type="button" id="f-reset" hidden>Put back the standard one</button>
     </div>
   </form>
 </div>
@@ -1065,7 +1063,7 @@ function homeTown(ev){
 }
 function filmOf(ev){
   const f=ev.film;if(f&&f.k==="none")return"";if(f&&f.k==="drive")return"drive";if(f&&f.k==="own"&&safeFilm(f.art))return"own";
-  return!ev.auto&&HOMEWARD.test(ev.title||"")&&(!ev.transport||ev.transport==="car")?"drive":"";
+  return HOMEWARD.test(ev.title||"")&&(!ev.transport||ev.transport==="car")?"drive":"";
 }
 const DRIVE=15,HUG=18;/* seconds from setting off to arriving, and to just after the hug */
 let filmNo=0;
@@ -1387,7 +1385,7 @@ function cardHTML(ev,fmt){
   let h='<button type="button" class="card '+fmt+(still?" still":"")+" s-"+I.state+'" style="--ad:'+(-gone)+'ms;--L:'+longest+";--sw:"+sideW+"px;"+styleOf(ev,I)+'" data-id="'+esc(ev.id)+'">';
   h+=posterHTML(ev,false);
   const d4=!w.word&&w.num.length>=4?" d4":"";
-  h+='<span class="body">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+'<span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+'</span><span class="when">'+(ev.auto?AUTO+" "+(ev.pin==="mine"?PRIV+" ":""):ev.priv?PRIV+" ":"")+esc(ev.mode==="month"?whenText(ev,I.t):dfmt(I.t,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(hasTime(ev)?", "+ev.time:""))+"</span>"+(I.state==="final"?pips(I.days):"")+"</span>";
+  h+='<span class="body">'+(tag?'<span class="tag">'+esc(tag)+"</span>":"")+'<span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+'</span><span class="when">'+(ev.auto?AUTO+" ":ev.priv?PRIV+" ":"")+esc(ev.mode==="month"?whenText(ev,I.t):dfmt(I.t,{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(hasTime(ev)?", "+ev.time:""))+"</span>"+(I.state==="final"?pips(I.days):"")+"</span>";
   const flaps=w.word?'<b class="w">'+esc(ev.mode==="month"?dfmt(I.t,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join("");
   h+='<span class="side"><span class="flap'+d4+'" aria-label="'+esc(w.num)+'">'+flaps+'</span><span class="unit">'+(I.state==="today"?"is here":I.state==="past"?(I.days===-1?"day ago":"days ago"):I.days===1?"sleep to go":"days to go")+"</span></span>";
   return h+"</button>";
@@ -1432,11 +1430,15 @@ function bankFallback(y0){const out=[],iso=d=>d.getFullYear()+"-"+String(d.getMo
     [["New Year's Day",sub(ny,2,1)],["Good Friday",addD(e,-2)],["Easter Monday",addD(e,1)],["Early May bank holiday",nthWd(y,4,1,1)],["Spring bank holiday",lastWd(y,4,1)],["Summer bank holiday",lastWd(y,7,1)],["Christmas Day",sub(x,2,2)],["Boxing Day",sub(b,2,2)]]
      .forEach(r=>out.push({title:r[0],date:iso(r[1]),notes:""}))}
   return out}
-/* automatic dates this phone has put on its own "Just Mine" list; ones on the shared list carry pin:true themselves */
-let myPins=[];try{myPins=JSON.parse(localStorage.getItem("oc.pins")||"[]")||[]}catch(e){}
-function setPins(list){if(!Array.isArray(list))return;myPins=list.filter(x=>typeof x==="string");try{localStorage.setItem("oc.pins",JSON.stringify(myPins))}catch(e){}}
-function mkAuto(id,title,d,pv,kind,look){const o=autoOv[id]||{};
-  return{id,auto:true,kind,pin:o.pin?"shared":myPins.includes(id)?"mine":"",title,mode:"day",y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),icon:"icon" in o?String(o.icon||""):look.icon,color:o.color||look.color,scene:o.scene||look.scene,important:!!o.important,todo:Array.isArray(o.todo)?o.todo:[],prevT:pv.getTime()}}
+/* Either of you can make a standard date your own: anything set in the edit form is kept, for both phones, over the
+   standard look. "std" is the standard one, to go back to; "own" says whether anything has been changed. */
+const AUTO_KEPT=["art","artText","transport","flags","time","loc","addr","lat","lon","note","film","noconf"];
+function mkAuto(id,title,d,pv,kind,look){
+  const o=autoOv[id]||{},std={title,icon:look.icon,color:look.color,scene:look.scene};
+  const ev={id,auto:true,kind,std,title:String(o.title||"").trim()||title,mode:"day",y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),icon:"icon" in o?String(o.icon||""):look.icon,color:o.color||look.color,scene:o.scene||look.scene,important:!!o.important,todo:Array.isArray(o.todo)?o.todo:[],prevT:pv.getTime()};
+  AUTO_KEPT.forEach(k=>{if(o[k]!=null)ev[k]=o[k]});
+  ev.own=["title","icon","color","scene"].some(k=>ev[k]!==std[k])||ev.important||!!ev.film||["art","transport","time","loc","note","noconf"].some(k=>ev[k])||flagsOf(ev).length>0;
+  return ev}
 function autoList(){
   const today=sod(nowD()),out=[],by={};
   (hol.length?hol:bankFallback(today.getFullYear())).forEach(e=>{if(e&&e.title&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||""))(by[e.title]=by[e.title]||[]).push(e)});
@@ -1449,20 +1451,10 @@ function autoList(){
 }
 const findEv=id=>events.find(e=>e.id===id)||autoEvs.find(e=>e.id===id);
 async function saveAuto(ev,patch){
-  const cur=Object.assign({color:ev.color,icon:ev.icon,scene:ev.scene||"",important:!!ev.important,todo:ev.todo||[],pin:ev.pin==="shared"},patch);
-  await send("PUT","auto/"+ev.id,cur);autoOv[ev.id]=cur;try{localStorage.setItem("oc.auto",JSON.stringify(autoOv))}catch(e){}lastJSON="";render();
-}
-/* put an automatic date on the shared list ("shared"), on this phone's own list ("mine"), or take it off both ("") */
-async function setPin(ev,where){
-  if(!ev||!ev.auto||ev.pin===where)return;
-  try{
-    if((ev.pin==="mine")!==(where==="mine")){
-      setPins(where==="mine"?myPins.filter(x=>x!==ev.id).concat([ev.id]):myPins.filter(x=>x!==ev.id));
-      await send("PUT","pins",{slug:ev.id,on:where==="mine"});
-    }
-    if((ev.pin==="shared")!==(where==="shared"))await saveAuto(ev,{pin:where==="shared"});
-    else{lastJSON="";render()}
-  }catch(e){status("That change did not save. Check your connection and try again.");lastJSON="";render()}
+  const cur={title:ev.title,color:ev.color,icon:ev.icon,scene:ev.scene||"",important:!!ev.important,todo:ev.todo||[]};
+  AUTO_KEPT.forEach(k=>{if(ev[k]!=null)cur[k]=ev[k]});Object.assign(cur,patch);
+  if(cur.title===ev.std.title)cur.title="";/* the standard name follows the calendar, so it is never stored */
+  await send("PUT","auto/"+ev.id,Object.assign({base:ev.std},cur));autoOv[ev.id]=cur;try{localStorage.setItem("oc.auto",JSON.stringify(autoOv))}catch(e){}lastJSON="";render();
 }
 let holAsked=false;
 async function loadHol(){
@@ -1480,8 +1472,10 @@ let memArm=null;
 function sorted(){
   const now=nowD(),act=[],past=[];
   events.forEach(ev=>{if(!ev||!ev.title||!ev.y)return;const I=info(ev,now);if(I.state!=="past")act.push({ev,I});else if(!expiredEv(ev,now))past.push({ev,I})});
-  /* automatic dates that have been added to a list sit among the events */
-  autoEvs.forEach(ev=>{if(ev.pin)act.push({ev,I:info(ev,now)})});
+  /* Everything is your own events and all the standard dates together. One you have also added yourselves, under the
+     same name on the same day, is not shown twice. */
+  const same=(t,d)=>String(t).toLowerCase().replace(/[^a-z0-9]/g,"")+dayKey(d),mine=new Set(act.map(a=>same(a.ev.title,a.I.t)));
+  autoEvs.forEach(ev=>{const I=info(ev,now);if(!mine.has(same(ev.title,I.t))&&!mine.has(same(ev.std.title,I.t)))act.push({ev,I})});
   act.sort((a,b)=>(a.I.state==="today"?-1:a.I.days)-(b.I.state==="today"?-1:b.I.days));
   past.sort((a,b)=>b.I.days-a.I.days);
   return{act,past};
@@ -1500,14 +1494,14 @@ function drawWall(html){
 }
 /* the events the list shows, in the chosen order */
 function listNow(act,now){
-  let list=view.show==="auto"?autoEvs.map(ev=>({ev,I:info(ev,now)})).sort((a,b)=>a.I.days-b.I.days):view.show==="shared"?act.filter(a=>a.ev.auto?a.ev.pin==="shared":!a.ev.priv):view.show==="mine"?act.filter(a=>a.ev.auto?a.ev.pin==="mine":a.ev.priv):act;
+  let list=view.show==="auto"?autoEvs.map(ev=>({ev,I:info(ev,now)})).sort((a,b)=>a.I.days-b.I.days):view.show==="shared"?act.filter(a=>!a.ev.auto&&!a.ev.priv):view.show==="mine"?act.filter(a=>!a.ev.auto&&a.ev.priv):act;
   if(view.sort==="far")list=list.slice().reverse();
   else if(view.sort==="upd"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.updatedAt||b.ev.createdAt||0)-(a.ev.updatedAt||a.ev.createdAt||0));
   else if(view.sort==="new"&&view.show!=="auto")list=list.slice().sort((a,b)=>(b.ev.createdAt||0)-(a.ev.createdAt||0));
   else if(view.sort==="az"||view.sort==="za"){list=list.slice().sort((a,b)=>String(a.ev.title).localeCompare(String(b.ev.title),undefined,{sensitivity:"base"}));if(view.sort==="za")list.reverse()}
   return list;
 }
-const cardOf=a=>cardHTML(a.ev,a.ev.important?"lrow big":"lrow"),lineOf=now=>dfmt(now,{weekday:"long",day:"numeric",month:"long"});
+const cardOf=a=>cardHTML(a.ev,(a.ev.important?"lrow big":"lrow")+(a.ev.auto?" au":"")),lineOf=now=>dfmt(now,{weekday:"long",day:"numeric",month:"long"});
 let snapKept="",onScreen=8;
 function keepSnap(){
   snapTimer=0;
@@ -1537,10 +1531,10 @@ function render(){
   const now=new Date();if(lastDay&&lastDay!==dayKey(now))thaw();lastDay=dayKey(now);
   $("today-line").textContent=lineOf(now);
   autoEvs=autoList();
-  const{act,past}=sorted(),wall=$("wall");
-  $("tools").hidden=!loaded&&!act.length;
+  const{act,past}=sorted(),wall=$("wall"),ours=act.some(a=>!a.ev.auto);
+  $("tools").hidden=!loaded&&!ours;
   let topEv=null;
-  if(!act.length&&view.show!=="auto"){
+  if(!ours&&view.show!=="auto"&&(!loaded||view.show!=="all")){
     drawWall(!loaded
       ?'<div class="empty"><b>Fetching your dates</b><p>Your countdowns will appear here in a moment.</p></div>'
       :'<div class="empty"><b>Nothing to count down to yet</b><p>Add a trip, a birthday or a big day and it becomes a poster here, counting down for both of you.</p>'+(canWrite?'<button class="btn" type="button" data-add>Add your first date</button>':"")+"</div>");
@@ -1560,7 +1554,8 @@ function render(){
   $("quick-add").hidden=!canWrite;$("who-row").hidden=!!me||!pass||!loaded;
   renderManage();
   if(openId){const ev=findEv(openId);if(ev)renderDetail(ev);else closeDetail()}
-  const first=act.find(a=>a.I.state==="today");
+  /* a standard date only sets off the celebrations here if you have made it your own */
+  const first=act.find(a=>a.I.state==="today"&&(!a.ev.auto||a.ev.own));
   /* on Christmas Day it always snows, whether or not Christmas is in the list */
   const xm=xmasDay(now),party=xm?(first||(loaded&&pass)?"xmas":""):first?first.ev.id:"";
   if(party&&!partied.has(party+lastDay)&&!openId){if(xm)openingSnow();else{partied.add(party+lastDay);setTimeout(()=>{celebrate(first.ev);fanfareSoon()},500)}}
@@ -1598,7 +1593,7 @@ function renderDetail(ev){
   const facts=[hasTime(ev)?"At "+ev.time:"",TR_ICON[ev.transport]?TR_ICON[ev.transport]+" Going by "+ev.transport:"",ev.repeat?"Every year":""].filter(Boolean);
   const film=I.state==="today"?filmHTML(ev,ev.id):"";
   let h='<div class="dwrap"><div class="dbar"><button type="button" class="chip" data-dclose>‹ Back</button>'+(canWrite?'<button type="button" class="chip" data-dedit>Edit</button>':"")+"</div>";
-  h+='<div class="dhead">'+(I.state==="milestone"?stamp(I.days,"d"):"")+'<span class="thead"><span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+"</span>"+(ev.icon&&!film?'<em class="stk">'+esc(ev.icon)+"</em>":"")+'</span><span class="when">'+(ev.auto?AUTO+" "+(ev.pin==="mine"?PRIV+" ":""):ev.priv?PRIV+" ":"")+esc(whenText(ev,real.t))+"</span>"+(facts.length?'<span class="facts">'+facts.map(f=>"<i>"+esc(f)+"</i>").join("")+"</span>":"")+"</div>";
+  h+='<div class="dhead">'+(I.state==="milestone"?stamp(I.days,"d"):"")+'<span class="thead"><span class="ttl">'+esc(ev.title)+(flagsOf(ev).length?' <span class="lf">'+flagsOf(ev).map(flagOf).join(" ")+"</span>":"")+"</span>"+(ev.icon&&!film?'<em class="stk">'+esc(ev.icon)+"</em>":"")+'</span><span class="when">'+(ev.auto?AUTO+" ":ev.priv?PRIV+" ":"")+esc(whenText(ev,real.t))+"</span>"+(facts.length?'<span class="facts">'+facts.map(f=>"<i>"+esc(f)+"</i>").join("")+"</span>":"")+"</div>";
   h+=film;
   /* the moving picture takes the place of the poster, and of the round icon by the name */
   h+='<div class="dtop'+(film?' solo">':'">'+posterHTML(ev,true))+'<div class="cnt"><span class="flap'+(w.word?"":" n"+w.num.length)+'" aria-label="'+esc(w.num)+'">'+(w.word?'<b class="w">'+esc(ev.mode==="month"?I.t.toLocaleDateString(undefined,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join(""))+'</span><span class="unit">'+(I.state==="today"?(ev.mode==="month"?"has arrived":"is the day"):I.state==="past"?(I.days===-1?"day ago":"days ago"):(I.days===1?"sleep to go":"days to go"))+"</span></div></div>";
@@ -1606,8 +1601,6 @@ function renderDetail(ev){
   if(I.state==="today")h+=(film||!ev.noconf?'<button type="button" class="bigbtn" data-party>'+(film?"Play it again ":"Celebrate ")+esc(ev.icon)+"</button>":"")+(pv==null&&hasTime(ev)&&targetTs(ev,real.t)>Date.now()?liveSec(ev,real.t,""):"");
   else if(SPECIAL[I.days]&&I.days!==10)h+='<div class="shout">'+SPECIAL[I.days]+"</div>";/* on day ten the panel below already says it */
   if(I.state==="final")h+=finalTrack(I.days);
-  if(ev.auto&&canWrite)h+='<div class="sec"><h3>Show on the home page</h3><div class="pinseg">'+[["","Not shown"],["shared","Both of Us"],["mine","Just Mine"]].map(o=>'<button type="button" data-pin="'+o[0]+'" aria-pressed="'+(ev.pin===o[0])+'">'+o[1]+"</button>").join("")
-    +'</div><div class="small">'+(ev.pin==="shared"?"On the home page for both of you, among your own events. Choose Not shown to take it off.":ev.pin==="mine"?"On your home page only; your partner does not see it there. Choose Not shown to take it off.":"This is an automatic date. Add it to the home page for both of you, or just for you.")+"</div></div>";
   if(I.state!=="today"&&I.state!=="past"){
     let wk=0;const n=Math.min(I.days,4000),base=sod(now);
     for(let i=1;i<=n;i++){if(new Date(base.getFullYear(),base.getMonth(),base.getDate()+i).getDay()===6)wk++}
@@ -1642,7 +1635,7 @@ function renderDetail(ev){
       +'<div class="small">'+(todo.length?dn+" of "+todo.length+" done":(ev.priv?"Jot down anything to remember or do before the day.":"Jot down anything to remember or do before the day. Either of you can add to it and tick things off."))+"</div></div>";
   }
   if(ev.note)h+='<div class="sec"><h3>Note</h3><div class="small">'+esc(ev.note)+"</div></div>";
-  if(ev.auto)h+='<div class="byline"><span class="autob">'+AUTO+"</span><div><b>Added automatically</b><span>"+(ev.kind==="bank"?"A UK bank holiday, from the government's published list":"An interesting date in the UK calendar")+"</span></div></div>";
+  if(ev.auto)h+='<div class="byline"><span class="autob">'+AUTO+"</span><div><b>Added automatically</b><span>"+(ev.kind==="bank"?"A UK bank holiday, from the government's published list":"An interesting date in the UK calendar")+(canWrite?ev.own?". You have made it your own: tap Edit to change it, or to put back the standard one":". Tap Edit to make it your own: the name, picture, place, note and more":"")+".</span></div></div>";
   else if(profiles[ev.by])h+='<div class="byline">'+avatar(ev.by,"lg")+"<div><b>Added by "+esc(profiles[ev.by].name)+"</b>"+(ev.createdAt?"<span>on "+new Date(ev.createdAt).toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"})+"</span>":"")+"</div></div>";
   else h+='<div class="claim"><span>'+(ev.createdAt?"Added on "+new Date(ev.createdAt).toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"})+". ":"")+"Nobody is recorded as adding this one."+(Object.keys(profiles).length?" Who added it?":"")+'</span><span class="who">'+Object.keys(profiles).map(id=>'<button type="button" class="chip" data-claim="'+esc(id)+'">'+avatar(id,"sm")+esc(profiles[id].name)+(id===me?" (you)":"")+"</button>").join("")+'<button type="button" class="chip" data-claimnew>Someone else</button></span>'+(claimNew?'<form class="tadd" data-claimform style="width:100%"><input class="inp" id="claim-name" maxlength="24" placeholder="Their name" autocapitalize="words" aria-label="Their name"><button class="bigbtn" type="submit">Save</button></form>':"")+"</div>";
   h+="</div>";
@@ -1719,7 +1712,6 @@ $("detail").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;const ev=findEv(openId);if(!ev)return;
   if(b.hasAttribute("data-claimnew")){claimNew=!claimNew;renderDetail(ev);const cn=$("claim-name");if(cn)cn.focus();return}
   if(b.dataset.claim){save(ev.id,Object.assign({},ev,{by:b.dataset.claim})).catch(()=>{});return}
-  if(b.dataset.pin!=null){setPin(ev,b.dataset.pin);return}
   if(b.dataset.tb){remOpen=remOpen===b.dataset.tb?null:b.dataset.tb;renderDetail(ev);return}
   if(b.hasAttribute("data-remclose")){remOpen=null;renderDetail(ev);return}
   if(b.dataset.remclear){const tid=b.dataset.remclear;remOpen=null;saveTodo(ev,(ev.todo||[]).map(t=>t.id===tid?Object.assign({},t,{due:"",dueTime:"",dueAt:0}):t));return}
@@ -1980,17 +1972,19 @@ function openEditor(ev,from){
   $("f-by").innerHTML='<option value="">Nobody recorded</option>'+Object.keys(profiles).map(id=>'<option value="'+esc(id)+'">'+esc(profiles[id].name)+(id===me?" (you)":"")+"</option>").join("");
   $("f-by").value=ev&&profiles[ev.by]?ev.by:"";
   if(ev&&ev.createdAt){const c=new Date(ev.createdAt);$("f-added").value=c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate())}else $("f-added").value="";
-  draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:ev.auto?"":safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};
-  {const f=ev&&!ev.auto&&ev.film||null;draft.noconf=!!(ev&&ev.noconf);const had=k=>{const art=f&&f.k===k?safeFilm(f.art):"",text=art&&f.text||"";return{art,text,made:text}};draft.films={own:had("own"),end:had("drive")};filmFor=filmGaveUp=changeGaveUp=changeNote=filmStage="";
+  draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};
+  {const f=ev&&ev.film||null;draft.noconf=!!(ev&&ev.noconf);const had=k=>{const art=f&&f.k===k?safeFilm(f.art):"",text=art&&f.text||"";return{art,text,made:text}};draft.films={own:had("own"),end:had("drive")};filmFor=filmGaveUp=changeGaveUp=changeNote=filmStage="";
     $("f-film").value=f&&f.k&&(f.k!=="own"||draft.films.own.art)?f.k:"auto";$("f-film-place").value=f&&f.place||"";$("f-film-text").value=$("f-film-change").value="";$("f-film-make").disabled=false;filmNote="";hideFilm()}
   $("f-art-text").value=draft.artText;artNote="";$("f-art-go").disabled=false;$("f-art-go").textContent=draft.art?"Draw it again":"Draw it";
-  $("form-title").textContent=ev?(ev.auto?"Change how it looks":"Edit date"):"New date";$("form").classList.toggle("autoedit",!!(ev&&ev.auto));
+  $("form-title").textContent=ev?(ev.auto?"Make it your own":"Edit date"):"New date";$("form").classList.toggle("autoedit",!!(ev&&ev.auto));
   $("f-title").value=ev?ev.title:"";
   $("f-date").value=ev&&ev.mode!=="month"?ev.y+"-"+pad(ev.m)+"-"+pad(ev.d):"";
   $("f-month").value=ev?ev.m:now.getMonth()+1;$("f-time").value=ev&&OKT.test(ev.time||"")?ev.time:"";$("f-loc").value=ev&&ev.loc||"";locPick=ev&&ev.loc&&typeof ev.lat==="number"?{name:ev.loc,addr:ev.addr||"",lat:ev.lat,lon:ev.lon}:null;$("f-loc-sug").hidden=true;drawPick();
   const ys=$("f-year");if(ev&&!ys.querySelector('option[value="'+ev.y+'"]')){const o=document.createElement("option");o.value=o.textContent=ev.y;ys.insertBefore(o,ys.firstChild)}
   ys.value=ev?ev.y:now.getFullYear();
   $("f-repeat").checked=!!(ev&&ev.repeat);$("f-important").checked=!!(ev&&ev.important);$("f-scene").value=ev&&SCENES.includes(ev.scene)?ev.scene:"auto";$("f-note").value=ev&&ev.note||"";
+  {const a=ev&&ev.auto;$("f-auto-note").hidden=!a;$("f-title").placeholder=a?ev.std.title:"Trip To Lisbon";$("f-reset").hidden=!a||!ev.own;$("f-reset").textContent="Put back the standard one";delete $("f-reset").dataset.armed;
+    if(a)$("f-auto-note").textContent="The date is set for you: "+whenText(ev,new Date(ev.y,ev.m-1,ev.d))+". What you change here shows on both phones, and stays for next year."}
   $("f-err").hidden=true;$("f-delete").hidden=!ev||!!ev.auto;$("f-delete").textContent="Delete";delete $("f-delete").dataset.armed;
   $("f-save").disabled=false;$("f-save").textContent="Save";
   $("f-flag-q").value="";$("f-flag-res").hidden=true;drawFlags();showMoreIcons(ALL_MORE.includes(draft.icon));
@@ -2090,15 +2084,11 @@ $("f-sugg-no").addEventListener("click",()=>{draft.noSugg=draft.sugg;syncForm()}
 function fail(msg){$("f-err").textContent=msg;$("f-err").hidden=false}
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();
-  if(draft.auto){
-    const ev=findEv(editing);if(!ev)return;$("f-save").disabled=true;
-    try{await saveAuto(ev,{color:draft.color,icon:draft.icon||"",scene:$("f-scene").value==="auto"?"":$("f-scene").value,important:$("f-important").checked});history.back()}
-    catch(err){fail("That did not save. Check your connection and try again.");$("f-save").disabled=false}
-    return;
-  }
-  const title=$("f-title").value.trim();if(!title)return fail("Give it a name so you both know what it is.");
+  const std=draft.auto?findEv(editing):null;if(draft.auto&&!std)return;
+  const title=$("f-title").value.trim()||(std?std.std.title:"");if(!title)return fail("Give it a name so you both know what it is.");
   let y,m,d=1;
-  if(draft.mode==="day"){const v=$("f-date").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return fail("Pick the date, or choose No, just the month.");[y,m,d]=v.split("-").map(Number)}
+  if(std)[y,m,d]=[std.y,std.m,std.d];
+  else if(draft.mode==="day"){const v=$("f-date").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return fail("Pick the date, or choose No, just the month.");[y,m,d]=v.split("-").map(Number)}
   else{y=+$("f-year").value;m=+$("f-month").value}
   /* described but not made yet: make it now and show it, rather than lose the words */
   if(isAdmin&&$("f-film-make").disabled)return fail("Your moving picture is still being made. Tap Save when it appears.");
@@ -2109,7 +2099,7 @@ $("form").addEventListener("submit",async e=>{
     if(fresh?filmGaveUp:changeGaveUp)return fail(fresh?"Your moving picture could not be made. Tap Save again to save without it.":"Your change could not be made. Tap Save again to save the picture as it was.");
     $("f-film-pv").scrollIntoView({block:"center",behavior:reduced?"auto":"smooth"});return fail("Here is your moving picture. Tap Save to keep it.");
   }
-  const old=editing&&events.find(x=>x.id===editing);
+  const old=std||editing&&events.find(x=>x.id===editing);
   if(!old&&!me){
     const who=$("f-who").value;
     if(!who)return fail("Choose your name so the event shows who added it.");
@@ -2134,8 +2124,17 @@ $("form").addEventListener("submit",async e=>{
     else if(old&&old.loc===body.loc&&typeof old.lat==="number"){body.lat=old.lat;body.lon=old.lon;body.addr=old.addr||""}
     else{try{const g=await api("GET","geo?q="+encodeURIComponent(body.loc));if(g.found){body.lat=g.lat;body.lon=g.lon;body.addr=g.addr||""}}catch(x){}}
   }
+  if(std){const keep={};["title","icon","color","important"].concat(AUTO_KEPT).forEach(k=>{if(k in body)keep[k]=body[k]});keep.scene=body.scene||sceneOf({title,icon:body.icon,scene:""});
+    try{await saveAuto(std,keep);history.back()}catch(err){fail("That did not save. Check your connection and try again.");$("f-save").disabled=false;$("f-save").textContent="Save"}return}
   try{await save(editing,body);history.back()}
   catch(err){fail("That did not save. Check your connection and try again.");$("f-save").disabled=false;$("f-save").textContent="Save"}
+});
+/* a standard date goes back to how it came; the list of things to remember is left alone */
+$("f-reset").addEventListener("click",async()=>{
+  const b=$("f-reset"),ev=findEv(editing);if(!ev||!ev.auto)return;
+  if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Tap again to put it back";setTimeout(()=>{delete b.dataset.armed;b.textContent="Put back the standard one"},3500);return}
+  try{await saveAuto(ev,Object.assign({important:false,art:"",artText:"",transport:"",flags:[],time:"",loc:"",addr:"",lat:null,lon:null,note:""},ev.std,isAdmin?{film:null,noconf:false}:{}));history.back()}
+  catch(err){fail("That did not save. Check your connection and try again.")}
 });
 $("f-delete").addEventListener("click",async()=>{
   const b=$("f-delete");
@@ -2179,7 +2178,7 @@ function setEvents(list,pf,ao){
   lastJSON=j;events=list;writeCache();render();
 }
 /* what the screen depends on, without the bulky photos: used to skip redrawing when nothing has changed */
-function stateKey(list){return JSON.stringify([myPins,list,Object.keys(profiles).sort().map(id=>[id,profiles[id].name,profiles[id].pv||"",!!profiles[id].photo,profiles[id].taken,profiles[id].mine]),autoOv])}
+function stateKey(list){return JSON.stringify([list,Object.keys(profiles).sort().map(id=>[id,profiles[id].name,profiles[id].pv||"",!!profiles[id].photo,profiles[id].taken,profiles[id].mine]),autoOv])}
 async function fetchPhotos(ids,pf){
   let got=false;
   for(const id of ids){try{const d=await api("GET","profiles/"+id),ph=okPhoto(d.photo),want=(pf.find(p=>p.id===id)||{}).pv||"";if(profiles[id]){profiles[id].photo=ph;profiles[id].pv=want;got=true}}catch(e){}}
@@ -2216,7 +2215,7 @@ async function sync(full){
   if(outbox.length&&!(await flush())){pendingNote();loaded=true;syncing=false;return}
   try{
     if(!full&&rev&&Date.now()-lastFull<12*36e5){const r=await api("GET","rev");if(r.rev===rev){status("");if(!loaded){loaded=true;render()}loadHol();syncing=false;return}}
-    const d=await api("GET","events");gotAll(d);status("");setRole(d);setPins(d.pins);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();
+    const d=await api("GET","events");gotAll(d);status("");setRole(d);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();
   }
   catch(e){
     if(e.code==="auth"){pass="";showGate(true,"That passcode no longer works. Enter it again.")}
@@ -2365,7 +2364,7 @@ $("gate-form").addEventListener("submit",async e=>{
     if(!gateClaimed)await api("POST","claim",{pass:v});
     pass=v;const d=await api("GET","events");
     try{localStorage.setItem("oc.pass",pass)}catch(x){}
-    $("gate").hidden=true;$("g-pass").value="";lock();status("");gotAll(d);setRole(d);setPins(d.pins);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();maybeAskMe();
+    $("gate").hidden=true;$("g-pass").value="";lock();status("");gotAll(d);setRole(d);setEvents(d.events||[],d.profiles||[],d.auto);setActivity(d.activity);loadHol();maybeAskMe();
   }catch(x){
     pass="";
     if(x.code==="claimed")showGate(true,"A passcode has already been created. Enter it to open.");
@@ -2375,7 +2374,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798733379";
+const BUILD="1798733997";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}

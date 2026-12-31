@@ -44,7 +44,7 @@ export default async () => {
     const due = dueReminders(doc, now);
     if (!due.length) continue;
     const id = d.key.slice(3);
-    const title = d.auto ? titleFromSlug(id) : String(doc?.title || "Our Countdowns");
+    const title = String(doc?.title || (d.auto ? titleFromSlug(id) : "Our Countdowns"));
     // a private event's reminders go only to the phone that owns it
     const targets = doc?.owner ? subs.filter((k) => k === "push/" + doc.owner) : subs;
     for (const r of due) {

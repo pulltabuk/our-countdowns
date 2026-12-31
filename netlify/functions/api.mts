@@ -1,7 +1,7 @@
 import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
 import type { PushSubscription } from "web-push";
-import { KEEP, addEntry, describe, listChanges, type Entry } from "../lib/activity.mts";
+import { KEEP, addEntry, describe, type Entry } from "../lib/activity.mts";
 import { sanitizeArt } from "../lib/art.mts";
 import { drawArt } from "../lib/draw.mts";
 import { titleFromSlug } from "../lib/due.mts";
@@ -432,27 +432,33 @@ export default async (req: Request, context: Context) => {
     );
   };
 
-  // Automatic dates (bank holidays and the like) cannot be renamed or moved, but their look and list can be changed.
+  // Standard dates (bank holidays and days of interest) keep their day, but either person can make one their own: its
+  // name, look, place, note and so on. What is stored here goes over the standard one on both phones. Anything a copy
+  // of the app does not send is left as it was, so an older copy never wipes what a newer one saved.
   if (head === "auto" && req.method === "PUT") {
     if (!id || !/^[a-z0-9-]{1,60}$/.test(id)) return json({ error: "bad id" }, 400);
     const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-    const full = clean({ ...b, title: "x", y: 2000, m: 1, d: 1 });
-    if (!full) return json({ error: "invalid" }, 400);
     const was = (await s.get("ao/" + id, { type: "json" })) as Record<string, unknown> | null;
-    // "pin" puts the automatic date on the shared home-page list for both phones
-    const now = { color: full.color, icon: full.icon, scene: full.scene, important: full.important, todo: full.todo, pin: !!b.pin };
+    const full = clean({ ...was, ...b, title: "x", y: 2000, m: 1, d: 1 });
+    if (!full) return json({ error: "invalid" }, 400);
+    const now: Record<string, unknown> = { title: str("title" in b ? b.title : was?.title, 60).trim() };
+    for (const k of ["color", "icon", "scene", "important", "art", "artText", "transport", "flags", "time", "loc", "addr", "lat", "lon", "note", "todo"]) now[k] = full[k];
+    if ("pin" in b ? b.pin : was?.pin) now.pin = true; // from when these could be put on a list; older copies still use it
+    Object.assign(now, dayChoices(isAdmin, b, was));
     await s.setJSON("ao/" + id, now);
-    const what = listChanges(was, now);
-    if (!!was?.pin !== now.pin) what.push(now.pin ? "added it to the shared list" : "took it off the shared list");
-    const listOnly = [...what];
-    if (was && ["color", "icon", "scene", "important"].some((k) => String(was[k] ?? "") !== String((now as Record<string, unknown>)[k] ?? ""))) what.push("changed how it looks");
-    await log(id, titleFromSlug(id), what);
-    if (listOnly.length) context.waitUntil(notifyOthers("Updated: " + titleFromSlug(id), listOnly, id).catch((e) => console.error("notify", e)));
+    // the first time one is changed, it is compared with the standard look the app says it had
+    const base = (b.base && typeof b.base === "object" ? b.base : now) as Record<string, unknown>;
+    const start = { title: "", transport: "", flags: [], time: "", loc: "", addr: "", note: "", art: "", important: false, ...(was || { color: base.color, icon: base.icon, scene: base.scene }) };
+    const what = describe(start, now);
+    const name = String(now.title || titleFromSlug(id));
+    await log(id, name, what);
+    const tell = what.filter((w) => w !== "changed how it looks");
+    if (tell.length) context.waitUntil(notifyOthers("Updated: " + name, tell, id).catch((e) => console.error("notify", e)));
     await bump();
     return json({ ok: true });
   }
 
-  // Automatic dates a phone has put on its own "Just Mine" list. Stored under that phone's key, so only it sees them.
+  // Only for copies of the app from before 31 December 2026, which could put a standard date on their own list.
   if (head === "pins" && req.method === "PUT") {
     if (!keyHash) return json({ error: "key" }, 400);
     const b = (await req.json().catch(() => ({}))) as { slug?: unknown; on?: unknown };
