@@ -357,6 +357,8 @@ form.autoedit [data-own]{display:none!important}
 .dwrap>*:not(.dbar){animation:rise .35s ease-out}
 .dwrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:20px;
   padding-top:14px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px);padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+/* on the day itself there is less to say, so more room around each part */
+.detail.s-today .dwrap{gap:32px}.detail.s-today .dhead{gap:12px}
 .dbar{display:flex;justify-content:space-between;gap:10px;position:sticky;top:calc(env(safe-area-inset-top,0px) + min(32px,env(safe-area-inset-top,0px)));z-index:6;background:color-mix(in srgb,var(--c) 72%,#000);margin:-14px -20px 0;padding:10px 20px;box-shadow:0 1.5px 0 color-mix(in srgb,var(--ink) 16%,transparent)}
 .dbar .chip{padding:8px 18px;min-height:40px;font-size:.95rem}
 .chip{border-radius:999px;padding:13px 24px;font-weight:700;font-size:1.0625rem;min-height:50px;box-shadow:0 0 0 1.5px var(--ink) inset;white-space:nowrap}
@@ -1601,7 +1603,7 @@ function renderDetail(ev){
   /* the moving picture takes the place of the poster, and of the round icon by the name */
   h+='<div class="dtop'+(film?' solo">':'">'+posterHTML(ev,true))+'<div class="cnt"><span class="flap'+(w.word?"":" n"+w.num.length)+'" aria-label="'+esc(w.num)+'">'+(w.word?'<b class="w">'+esc(ev.mode==="month"?I.t.toLocaleDateString(undefined,{month:"short"}):"Today")+"</b>":w.num.split("").map(c=>"<b>"+c+"</b>").join(""))+'</span><span class="unit">'+(I.state==="today"?(ev.mode==="month"?"has arrived":"is the day"):I.state==="past"?(I.days===-1?"day ago":"days ago"):(I.days===1?"sleep to go":"days to go"))+"</span></div></div>";
   if(I.state==="past")h+='<div class="shout">A memory. '+(ev.mode==="month"?"This was in ":"This happened on ")+esc(whenText(ev,real.t))+".</div>";
-  if(I.state==="today")h+='<div class="shout">'+(ev.mode==="month"?"The month you were waiting for is here.":"No more counting. This is it.")+"</div>"+(film||!ev.noconf?'<button type="button" class="bigbtn" data-party>'+(film?"Play it again ":"Celebrate ")+esc(ev.icon)+"</button>":"")+(pv==null&&hasTime(ev)&&targetTs(ev,real.t)>Date.now()?liveSec(ev,real.t,""):"");
+  if(I.state==="today")h+=(film||!ev.noconf?'<button type="button" class="bigbtn" data-party>'+(film?"Play it again ":"Celebrate ")+esc(ev.icon)+"</button>":"")+(pv==null&&hasTime(ev)&&targetTs(ev,real.t)>Date.now()?liveSec(ev,real.t,""):"");
   else if(SPECIAL[I.days]&&I.days!==10)h+='<div class="shout">'+SPECIAL[I.days]+"</div>";/* on day ten the panel below already says it */
   if(I.state==="final")h+=finalTrack(I.days);
   if(ev.auto&&canWrite)h+='<div class="sec"><h3>Show on the home page</h3><div class="pinseg">'+[["","Not shown"],["shared","Both of Us"],["mine","Just Mine"]].map(o=>'<button type="button" data-pin="'+o[0]+'" aria-pressed="'+(ev.pin===o[0])+'">'+o[1]+"</button>").join("")
@@ -2373,7 +2375,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798497591";
+const BUILD="1798733379";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
