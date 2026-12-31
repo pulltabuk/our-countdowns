@@ -202,7 +202,6 @@ export default async (req: Request, context: Context) => {
   if (head === "draw" && req.method === "POST") {
     const b = (await req.json().catch(() => ({}))) as { text?: unknown; title?: unknown; film?: unknown; end?: unknown; art?: unknown; change?: unknown };
     const film = !!b.film;
-    if (film && !isAdmin) return json({ error: "admin" }, 403);
     const tidy = (v: unknown, max: number) => str(v, max).replace(/[<>]/g, " ").replace(/\s+/g, " ").trim();
     const words = tidy(b.text, film ? 400 : 80), change = film ? tidy(b.change, 300) : "", art = change ? FILM.clean(String(b.art ?? "")) : "";
     if (art ? change.length < 3 : words.length < 3) return json({ error: "short" });
@@ -223,7 +222,6 @@ export default async (req: Request, context: Context) => {
     return json(job ? { job } : { error: "failed" });
   }
   if (head === "draw" && req.method === "GET") {
-    if (!isAdmin) return json({ error: "admin" }, 403);
     const job = await filmJob(id || "");
     if (job?.state === "done" && !job.seen) await saveJob(id!, { ...job, seen: true });
     return json(!job ? { state: "failed", error: "failed" } : { state: job.state, ...(job.art ? { art: job.art } : {}), ...(job.why ? { error: job.why } : {}) });
@@ -444,7 +442,7 @@ export default async (req: Request, context: Context) => {
     const now: Record<string, unknown> = { title: str("title" in b ? b.title : was?.title, 60).trim() };
     for (const k of ["color", "icon", "scene", "important", "art", "artText", "transport", "flags", "time", "loc", "addr", "lat", "lon", "note", "todo"]) now[k] = full[k];
     if ("pin" in b ? b.pin : was?.pin) now.pin = true; // from when these could be put on a list; older copies still use it
-    Object.assign(now, dayChoices(isAdmin, b, was));
+    Object.assign(now, dayChoices(b, was, isAdmin, b.onday ? await whoIs() : ""));
     await s.setJSON("ao/" + id, now);
     // the first time one is changed, it is compared with the standard look the app says it had
     const base = (b.base && typeof b.base === "object" ? b.base : now) as Record<string, unknown>;
@@ -541,7 +539,7 @@ export default async (req: Request, context: Context) => {
     const sent = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const data = clean(sent);
     if (!data) return json({ error: "invalid" }, 400);
-    Object.assign(data, dayChoices(isAdmin, sent, prev));
+    Object.assign(data, dayChoices(sent, prev, isAdmin, sent.onday ? await whoIs() : ""));
     data.updatedAt = Date.now();
     if (data.priv) {
       if (!keyHash) return json({ error: "key" }, 400);

@@ -608,6 +608,9 @@ input.inp[type=date]::-webkit-date-and-time-value{text-align:left}
 .filmbox .lab small{display:block;font-weight:500;color:var(--muted);margin-top:4px}
 .filmbox .seg{background:var(--surface)}.filmbox .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .filmbox .film{margin:5px}
+.ask{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:20px;background:rgba(12,10,24,.6);touch-action:none}
+.ask>div{background:var(--surface);color:var(--fg);border-radius:24px;padding:24px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:14px}
+.ask h3{margin:0;font-size:1.25rem;line-height:1.25}.ask p{margin:0;line-height:1.45}
 .filmrow{display:flex;flex-wrap:wrap;gap:8px}
 .filmbox>.mini,.filmbox .fld>.mini{text-align:center;justify-content:center}
 /* while a picture is being made: a line that fills quickly at first and then ever more slowly */
@@ -744,6 +747,10 @@ try{(function(){
   </div>
 </div>
 
+<div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="ask-t" aria-describedby="ask-p" hidden><div>
+  <h3 id="ask-t">There is already a moving picture</h3><p id="ask-p"></p>
+  <div class="acts"><button class="btn" type="button" id="ask-no">Keep the one there</button><button class="btn danger" type="button" id="ask-yes"></button></div>
+</div></div>
 <div class="sheet" id="editor" hidden>
   <form class="panel" id="form" role="dialog" aria-label="Edit date" novalidate>
     <div class="phead"><h2 id="form-title">New date</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
@@ -778,8 +785,9 @@ try{(function(){
         <p class="hint" id="f-art-note"></p>
         <button type="button" class="mini ghost" id="f-art-clear" hidden>Remove my picture</button>
       </div></div>
-    <div class="filmbox" id="f-day-box" hidden>
-      <div class="fld"><span class="lab">On the day<small>Only you see these choices. Your partner just sees the result on the day.</small></span></div>
+    <div class="filmbox" id="f-day-box">
+      <div class="fld"><span class="lab">On the day<small id="f-day-who"></small></span></div>
+      <p class="hint" id="f-film-had" hidden></p>
       <div class="fld"><label for="f-film">Moving picture on the event page</label>
         <select class="inp" id="f-film"><option value="auto">Suggest one from the name</option><option value="none">No moving picture</option><option value="drive">Driving home</option><option value="own">My own, from a description</option></select></div>
       <div class="fld" id="f-film-home" hidden><label for="f-film-place">Where is home?</label><input class="inp" id="f-film-place" maxlength="24" autocomplete="off" autocapitalize="words" placeholder="Town or village"></div>
@@ -1460,9 +1468,9 @@ function autoList(){
 const findEv=id=>events.find(e=>e.id===id)||autoEvs.find(e=>e.id===id);
 async function saveAuto(ev,patch){
   const cur={title:ev.title,color:ev.color,icon:ev.icon,scene:ev.scene||"",important:!!ev.important,todo:ev.todo||[]};
-  AUTO_KEPT.forEach(k=>{if(ev[k]!=null)cur[k]=ev[k]});Object.assign(cur,patch);
+  AUTO_KEPT.forEach(k=>{if(ev[k]!=null)cur[k]=ev[k]});Object.assign(cur,patch);const onday=!!cur.onday;delete cur.onday;
   if(cur.title===ev.std.title)cur.title="";/* the standard name follows the calendar, so it is never stored */
-  await send("PUT","auto/"+ev.id,Object.assign({base:ev.std},cur));autoOv[ev.id]=cur;try{localStorage.setItem("oc.auto",JSON.stringify(autoOv))}catch(e){}lastJSON="";render();
+  await send("PUT","auto/"+ev.id,Object.assign({base:ev.std,onday},cur));autoOv[ev.id]=cur;try{localStorage.setItem("oc.auto",JSON.stringify(autoOv))}catch(e){}lastJSON="";render();
 }
 let holAsked=false;
 async function loadHol(){
@@ -1747,7 +1755,7 @@ $("mem-rows").addEventListener("click",e=>{
   const r=e.target.closest(".card");if(!r||!findEv(r.dataset.id))return;memArm=null;memFrom=true;$("memories").hidden=true;openDetail(r.dataset.id)});
 $("manage-rows").addEventListener("click",e=>rowClick(e,"manage"));
 let back=null;
-function closeEditor(){$("editor").hidden=true;if(back==="manage")$("manage").hidden=false;back=null;lock()}
+function closeEditor(){closeAsk();$("editor").hidden=true;if(back==="manage")$("manage").hidden=false;back=null;lock()}
 
 /* ---------- manage + editor ---------- */
 $("open-manage").addEventListener("click",()=>{history.pushState({oc:1},"");$("manage").hidden=false;lock()});
@@ -1893,7 +1901,8 @@ const draftFilm=()=>{const k=$("f-film").value,own=draft.films.own,end=draft.fil
   return k==="drive"?Object.assign({k},place?{place}:{},end.art?{text:end.made,art:end.art}:{}):null};
 const draftDay=()=>({id:"preview",title:$("f-title").value,transport:draft.transport,loc:$("f-loc").value,addr:locPick&&locPick.addr||"",film:draftFilm(),y:+($("f-date").value||"").slice(0,4)||0,m:+($("f-date").value||"").slice(5,7)||1,d:1});
 function syncDay(){
-  $("f-day-box").hidden=!isAdmin;if(!isAdmin)return;
+  $("f-day-who").textContent=draft.priv?"What happens on this event's page when the day comes.":"Either of you can set these. They show on both phones on the day.";
+  {const f=savedFilm();$("f-film-had").hidden=!f;if(f)$("f-film-had").textContent=filmMaker(f)+" You will be asked before it is replaced."}
   const pick=$("f-film").value,ev=draftDay(),k=pick==="own"?(draft.films.own.art?"own":""):filmOf(ev),h=homeTown(Object.assign({},ev,{film:null})),drive=k==="drive";
   const now4=pick==="none"?"":drive?"end":"own";
   if(now4!==filmFor){filmFor=now4;$("f-film-change").value=changeNote="";if(now4)$("f-film-text").value=draft.films[now4].text}
@@ -1932,8 +1941,36 @@ $("f-conf-no").addEventListener("click",()=>{draft.noconf=true;syncDay()});
 const growBox=id=>{const e=$(id);e.style.height="";if(e.scrollHeight>e.clientHeight)e.style.height=e.scrollHeight+e.offsetHeight-e.clientHeight+"px"};
 /* words typed but not yet made into a picture, and a change typed but not yet made */
 const filmTyped=id=>$(id).value.replace(/\s+/g," ").trim();
-const filmWaiting=()=>{const f=isAdmin&&draft.films[filmFor],w=f?f.text.replace(/\s+/g," ").trim():"";return w.length>2&&w!==f.made&&w!==filmGaveUp?w:""};
-const changeWaiting=()=>{const f=isAdmin&&draft.films[filmFor],w=f&&f.art?filmTyped("f-film-change"):"";return w.length>2&&w!==changeGaveUp?w:""};
+const filmWaiting=()=>{const f=draft.films[filmFor],w=f?f.text.replace(/\s+/g," ").trim():"";return w.length>2&&w!==f.made&&w!==filmGaveUp?w:""};
+const changeWaiting=()=>{const f=draft.films[filmFor],w=f&&f.art?filmTyped("f-film-change"):"";return w.length>2&&w!==changeGaveUp?w:""};
+/* An event has one moving picture and either of you can replace it, so whoever is about to is told first, once each time
+   the form is open (and again if the other person has put a different one there meanwhile). */
+const savedFilm=()=>{const ev=editing&&findEv(editing),f=ev&&ev.film;return f&&(f.art||f.k==="drive")?f:null};
+const filmKey=f=>JSON.stringify([f.k,f.art||""]);
+const filmMaker=f=>{const who=f.by&&f.by===me?"You":f.by&&profiles[f.by]?profiles[f.by].name:"";
+  return f.art?who?who+" already made a moving picture for this event.":"A moving picture has already been made for this event.":who?who+" already chose the drive home for this event.":"The drive home has already been chosen for this event."};
+const filmChanged=()=>JSON.stringify(draftFilm())!==draft.hadFilm;
+/* would this lose the one that is saved? kind is what is about to be made; without it, what the form would save now */
+function losesFilm(kind){
+  const f=savedFilm();if(!f||draft.agreed===filmKey(f))return null;
+  if(kind)return f.art||f.k!==kind?f:null;
+  if(!filmChanged())return null;
+  const next=draftFilm();return(f.art?next&&next.art===safeFilm(f.art):next&&next.k==="drive")?null:f}
+const ASKS={make:["If you make a new one and save, that one is deleted and the new one takes its place","Replace it"],change:["If you change it and save, the one there now is deleted and the changed one takes its place","Change it"],swap:["If you save now, it is deleted and your new choice takes its place","Replace it"],gone:["If you save now, it is deleted","Delete it"],reset:["Putting back the standard one deletes it","Delete it"]};
+let askYes=null,askNo=null;
+function askFilm(f,why,yes,no){
+  $("ask-p").textContent=filmMaker(f)+" "+ASKS[why][0]+(draft.priv?".":" on both phones.");$("ask-yes").textContent=ASKS[why][1];
+  askYes=()=>{draft.agreed=filmKey(f);yes()};askNo=no;$("ask").hidden=false;$("form").inert=true;$("ask-no").focus()}
+function closeAsk(){$("ask").hidden=true;$("form").inert=false;askYes=askNo=null}
+/* back to the one that is saved, as if this part of the form had not been touched */
+const keepFilm=()=>{loadFilm(findEv(editing));syncForm()};
+$("ask-yes").addEventListener("click",()=>{const go=askYes;closeAsk();if(go)go()});
+$("ask-no").addEventListener("click",()=>{const go=askNo;closeAsk();if(go)go()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ask").hidden)closeAsk()});
+function loadFilm(ev){
+  const f=ev&&ev.film||null,had=k=>{const art=f&&f.k===k?safeFilm(f.art):"",text=art&&f.text||"";return{art,text,made:text}};draft.films={own:had("own"),end:had("drive")};filmFor=filmGaveUp=changeGaveUp=changeNote=filmStage="";
+  $("f-film").value=f&&f.k&&(f.k!=="own"||draft.films.own.art)?f.k:"auto";$("f-film-place").value=f&&f.place||"";$("f-film-text").value=$("f-film-change").value="";$("f-film-make").disabled=false;filmNote="";hideFilm();
+  draft.hadFilm=JSON.stringify(draftFilm())}
 /* asks for a picture and waits for it: it is made in the background, so a locked phone or a lost signal does no harm */
 async function awaitFilm(ask,mine,stage){
   const until=Date.now()+9e5,d=await api("POST","draw",Object.assign({film:true,title:$("f-title").value.trim()},ask));
@@ -1952,6 +1989,7 @@ async function makeFilm(change){
   if(!f||btn.disabled||change&&!f.art)return;
   const note=t=>{if(change)changeNote=t;else filmNote=t},done=()=>{btn.disabled=false;filmStage=""};
   if((change?what:words).length<3){note(change?"Say what you would like changed, in a few words.":"Describe it first, in a few words or a sentence.");syncDay();$(change?"f-film-change":"f-film-text").focus();return}
+  {const lost=losesFilm(kind==="end"?"drive":"own");if(lost)return askFilm(lost,change?"change":"make",()=>makeFilm(change),keepFilm)}
   const say=t=>{note(t+'<span class="filmbar" style="display:block;margin-top:8px"><i></i></span>');syncDay()};
   btn.disabled=true;filmStage=change?"change":"make";$(change?"f-film-amend-go":"f-film-make").textContent=change?"Changing it...":"Making it...";changeNote=filmNote="";
   say((change?"Making your change":kind==="end"?"Making your ending":"Making your moving picture")+". This takes one to three minutes. Your phone can lock, but keep this screen open.");let art="",shown="drawing";
@@ -1982,8 +2020,7 @@ function openEditor(ev,from){
   $("f-by").value=ev&&profiles[ev.by]?ev.by:"";
   if(ev&&ev.createdAt){const c=new Date(ev.createdAt);$("f-added").value=c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate())}else $("f-added").value="";
   draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};
-  {const f=ev&&ev.film||null;draft.noconf=!!(ev&&ev.noconf);const had=k=>{const art=f&&f.k===k?safeFilm(f.art):"",text=art&&f.text||"";return{art,text,made:text}};draft.films={own:had("own"),end:had("drive")};filmFor=filmGaveUp=changeGaveUp=changeNote=filmStage="";
-    $("f-film").value=f&&f.k&&(f.k!=="own"||draft.films.own.art)?f.k:"auto";$("f-film-place").value=f&&f.place||"";$("f-film-text").value=$("f-film-change").value="";$("f-film-make").disabled=false;filmNote="";hideFilm()}
+  draft.noconf=draft.hadConf=!!(ev&&ev.noconf);loadFilm(ev);
   $("f-art-text").value=draft.artText;artNote="";$("f-art-go").disabled=false;$("f-art-go").textContent=draft.art?"Draw it again":"Draw it";
   $("form-title").textContent=ev?(ev.auto?"Make it your own":"Edit date"):"New date";$("form").classList.toggle("autoedit",!!(ev&&ev.auto));
   $("f-title").value=ev?ev.title:"";
@@ -2100,9 +2137,10 @@ $("form").addEventListener("submit",async e=>{
   else if(draft.mode==="day"){const v=$("f-date").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return fail("Pick the date, or choose No, just the month.");[y,m,d]=v.split("-").map(Number)}
   else{y=+$("f-year").value;m=+$("f-month").value}
   /* described but not made yet: make it now and show it, rather than lose the words */
-  if(isAdmin&&$("f-film-make").disabled)return fail("Your moving picture is still being made. Tap Save when it appears.");
-  const fresh=!!filmWaiting();
-  if(fresh||changeWaiting()){
+  if($("f-film-make").disabled)return fail("Your moving picture is still being made. Tap Save when it appears.");
+  const fresh=!!filmWaiting(),making=fresh||!!changeWaiting(),lost=losesFilm(making?filmFor==="end"?"drive":"own":"");
+  if(lost){const next=draftFilm(),again=()=>$("f-save").click();return askFilm(lost,making?fresh?"make":"change":next&&next.k!=="none"?"swap":"gone",again,()=>{keepFilm();again()})}
+  if(making){
     const mine=draft,btn=$("f-save"),was=btn.textContent;btn.disabled=true;btn.textContent=fresh?"Making your picture...":"Changing your picture...";await makeFilm(!fresh);
     if(mine!==draft)return;btn.disabled=false;btn.textContent=was;
     if(fresh?filmGaveUp:changeGaveUp)return fail(fresh?"Your moving picture could not be made. Tap Save again to save without it.":"Your change could not be made. Tap Save again to save the picture as it was.");
@@ -2125,7 +2163,10 @@ $("form").addEventListener("submit",async e=>{
     const c=new Date(old.createdAt),v=$("f-added").value.split("-").map(Number);
     if(c.getFullYear()!==v[0]||c.getMonth()+1!==v[1]||c.getDate()!==v[2])body.createdAt=new Date(v[0],v[1]-1,v[2],12).getTime();
   }
-  if(isAdmin){body.film=draftFilm();body.noconf=!!draft.noconf}else if(old){if(old.film)body.film=old.film;if(old.noconf)body.noconf=true}
+  /* "onday" says these two were set here on purpose. Any other save leaves them alone, so a phone that is behind never
+     puts back an old moving picture. */
+  {const film=filmChanged(),conf=!!draft.noconf!==draft.hadConf;body.film=film?draftFilm():old&&old.film||null;body.noconf=conf||!old?!!draft.noconf:!!old.noconf;body.onday=film||conf||!old;
+    if(film&&body.film&&me&&!(old&&old.film&&filmKey(old.film)===filmKey(body.film)))body.film.by=me}
   $("f-save").disabled=true;$("f-save").textContent="Saving";
   body.loc=$("f-loc").value.trim();body.lat=null;body.lon=null;body.addr="";
   if(body.loc){
@@ -2133,7 +2174,7 @@ $("form").addEventListener("submit",async e=>{
     else if(old&&old.loc===body.loc&&typeof old.lat==="number"){body.lat=old.lat;body.lon=old.lon;body.addr=old.addr||""}
     else{try{const g=await api("GET","geo?q="+encodeURIComponent(body.loc));if(g.found){body.lat=g.lat;body.lon=g.lon;body.addr=g.addr||""}}catch(x){}}
   }
-  if(std){const keep={};["title","icon","color","important"].concat(AUTO_KEPT).forEach(k=>{if(k in body)keep[k]=body[k]});keep.scene=body.scene||sceneOf({title,icon:body.icon,scene:""});
+  if(std){const keep={};["title","icon","color","important"].concat(AUTO_KEPT).forEach(k=>{if(k in body)keep[k]=body[k]});keep.onday=body.onday;keep.scene=body.scene||sceneOf({title,icon:body.icon,scene:""});
     try{await saveAuto(std,keep);history.back()}catch(err){fail("That did not save. Check your connection and try again.");$("f-save").disabled=false;$("f-save").textContent="Save"}return}
   try{await save(editing,body);history.back()}
   catch(err){fail("That did not save. Check your connection and try again.");$("f-save").disabled=false;$("f-save").textContent="Save"}
@@ -2141,8 +2182,9 @@ $("form").addEventListener("submit",async e=>{
 /* a standard date goes back to how it came; the list of things to remember is left alone */
 $("f-reset").addEventListener("click",async()=>{
   const b=$("f-reset"),ev=findEv(editing);if(!ev||!ev.auto)return;
+  const f=savedFilm();if(f&&draft.agreed!==filmKey(f))return askFilm(f,"reset",()=>{b.dataset.armed="1";b.click()});
   if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Tap again to put it back";setTimeout(()=>{delete b.dataset.armed;b.textContent="Put back the standard one"},3500);return}
-  try{await saveAuto(ev,Object.assign({important:false,art:"",artText:"",transport:"",flags:[],time:"",loc:"",addr:"",lat:null,lon:null,note:""},ev.std,isAdmin?{film:null,noconf:false}:{}));history.back()}
+  try{await saveAuto(ev,Object.assign({important:false,art:"",artText:"",transport:"",flags:[],time:"",loc:"",addr:"",lat:null,lon:null,note:"",film:null,noconf:false,onday:true},ev.std));history.back()}
   catch(err){fail("That did not save. Check your connection and try again.")}
 });
 $("f-delete").addEventListener("click",async()=>{
@@ -2204,7 +2246,10 @@ function maybeAskMe(){
 let outbox=[];try{outbox=JSON.parse(localStorage.getItem("oc.outbox")||"[]")||[]}catch(e){}
 function keepOutbox(){try{localStorage.setItem("oc.outbox",JSON.stringify(outbox))}catch(e){}}
 function pendingNote(){if(outbox.length)status(outbox.length+(outbox.length===1?" change is":" changes are")+" saved on this phone and will be sent when you are back online.")}
-function queue(op){outbox=outbox.filter(o=>o.path!==op.path);outbox.push(op);keepOutbox();pendingNote()}
+function queue(op){
+  /* a later change made offline takes the place of the one waiting, but not of the fact that it set the moving picture */
+  const was=outbox.find(o=>o.path===op.path);if(was&&was.body&&was.body.onday&&op.body)op.body=Object.assign({},op.body,{onday:true});
+  outbox=outbox.filter(o=>o.path!==op.path);outbox.push(op);keepOutbox();pendingNote()}
 async function flush(){
   while(outbox.length){
     const o=outbox[0];
@@ -2234,7 +2279,8 @@ async function sync(full){
 }
 async function save(id,body){
   id=id||(Date.now().toString(36)+Math.random().toString(36).slice(2,8));
-  await send("PUT","events/"+id,body);
+  body=Object.assign({},body);const onday=!!body.onday;delete body.onday;
+  await send("PUT","events/"+id,Object.assign({onday},body));
   setEvents(events.filter(e=>e.id!==id).concat([Object.assign({},body,{id,updatedAt:Date.now()})]));
 }
 async function remove(id){await send("DELETE","events/"+id);setEvents(events.filter(e=>e.id!==id))}
@@ -2383,7 +2429,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798734321";
+const BUILD="1798742213";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
