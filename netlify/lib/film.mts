@@ -38,3 +38,13 @@ export function dayChoices(sent: Record<string, unknown>, prev: Record<string, u
   if (from.noconf) out.noconf = true;
   return out;
 }
+
+/** For the Activity list: a line when someone's save removed the moving picture the other person had put there. Says
+    nothing about what is in it, and nothing when a first one is made or someone replaces their own, so it stays a surprise.
+    Ones made before names were kept can only have come from the administrator's phone. */
+export function filmNews(prev: Record<string, unknown> | null, now: Record<string, unknown>, isAdmin: boolean, who: string): string[] {
+  const was = prev?.film as Film | undefined, next = now.film as Film | undefined;
+  if (!was || (was.by ? was.by === who : isAdmin)) return [];
+  const gone = was.art ? next?.art !== cleanFilm(was)?.art : was.k === "drive" && !!next && next.k !== "drive";
+  return !gone ? [] : [next && next.k !== "none" ? "replaced the moving picture" : "deleted the moving picture"];
+}

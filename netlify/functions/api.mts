@@ -8,7 +8,7 @@ import { titleFromSlug } from "../lib/due.mts";
 import { FILM } from "../lib/film-engine.js";
 import type { Ask } from "../lib/film-make.mts";
 import { filmJob, saveJob, startFilm, waitingFilm } from "../lib/film-job.mts";
-import { dayChoices } from "../lib/film.mts";
+import { dayChoices, filmNews } from "../lib/film.mts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 // One blob per date (no read-modify-write), plus one config blob holding the passcode hash.
@@ -447,7 +447,7 @@ export default async (req: Request, context: Context) => {
     // the first time one is changed, it is compared with the standard look the app says it had
     const base = (b.base && typeof b.base === "object" ? b.base : now) as Record<string, unknown>;
     const start = { title: "", transport: "", flags: [], time: "", loc: "", addr: "", note: "", art: "", important: false, ...(was || { color: base.color, icon: base.icon, scene: base.scene }) };
-    const what = describe(start, now);
+    const what = [...describe(start, now), ...(b.onday ? filmNews(was, now, isAdmin, await whoIs()) : [])];
     const name = String(now.title || titleFromSlug(id));
     await log(id, name, what);
     const tell = what.filter((w) => w !== "changed how it looks");
@@ -546,7 +546,7 @@ export default async (req: Request, context: Context) => {
       data.owner = keyHash;
     }
     await s.setJSON("ev/" + id, data);
-    const what = describe(prev, data);
+    const what = [...describe(prev, data), ...(sent.onday ? filmNews(prev, data, isAdmin, await whoIs()) : [])];
     await log(id, String(data.title), what, data.owner as string | undefined);
     await bump();
     // Tell the other phone about new shared events and changes to them; never about private ones.
