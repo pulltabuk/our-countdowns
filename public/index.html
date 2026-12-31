@@ -289,6 +289,7 @@ form.autoedit [data-own]{display:none!important}
 .sugg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--field);border-radius:16px;padding:12px 14px;font-weight:600}
 .sugg i{width:26px;height:26px;border-radius:50%;background:var(--c);flex:none;display:block}
 .sugg span{flex:1 1 150px;min-width:0}
+#f-twin span{flex:1 1 100%;font-weight:500;line-height:1.4}#f-twin .mini{flex:1 1 auto;padding:11px 12px;text-align:center}
 .artbox{display:flex;flex-direction:column;gap:10px;margin-top:6px;align-items:flex-start}
 .artbox label{font-weight:700}.artbox .tadd{width:100%}.artbox .tadd .mini{flex:none}
 .mini:disabled{opacity:.6}
@@ -761,6 +762,7 @@ try{(function(){
     <div class="fld" data-own><span class="lab">Do you know the exact day?</span>
       <div class="seg"><button type="button" id="f-mode-day" aria-pressed="true">Yes, exact day</button><button type="button" id="f-mode-month" aria-pressed="false">No, just the month</button></div></div>
     <div class="fld" id="f-day-wrap" data-own><label for="f-date">Date</label><input class="inp" id="f-date" type="date"></div>
+    <div class="sugg" id="f-twin" data-own aria-live="polite" hidden><span id="f-twin-text"></span><button type="button" class="mini" id="f-twin-yes">Make it my own</button><button type="button" class="mini ghost" id="f-twin-no">Add mine as well</button></div>
     <div class="fld" id="f-time-wrap"><label for="f-time">Time (optional)</label>
       <div class="trow"><input class="inp" id="f-time" type="time"><button type="button" class="mini ghost" id="f-time-clear">No time</button></div>
       <p class="hint">Leave it empty if you don't know the time yet. You can add it later.</p></div>
@@ -1901,6 +1903,7 @@ const draftFilm=()=>{const k=$("f-film").value,own=draft.films.own,end=draft.fil
   return k==="drive"?Object.assign({k},place?{place}:{},end.art?{text:end.made,art:end.art}:{}):null};
 const draftDay=()=>({id:"preview",title:$("f-title").value,transport:draft.transport,loc:$("f-loc").value,addr:locPick&&locPick.addr||"",film:draftFilm(),y:+($("f-date").value||"").slice(0,4)||0,m:+($("f-date").value||"").slice(5,7)||1,d:1});
 function syncDay(){
+  drawTwin();
   $("f-day-who").textContent=draft.priv?"What happens on this event's page when the day comes.":"Either of you can set these. They show on both phones on the day.";
   {const f=savedFilm();$("f-film-had").hidden=!f;if(f)$("f-film-had").textContent=filmMaker(f)+" You will be asked before it is replaced."}
   const pick=$("f-film").value,ev=draftDay(),k=pick==="own"?(draft.films.own.art?"own":""):filmOf(ev),h=homeTown(Object.assign({},ev,{film:null})),drive=k==="drive";
@@ -2006,10 +2009,42 @@ $("f-film-make").addEventListener("click",()=>makeFilm());
 $("f-film-amend-go").addEventListener("click",()=>makeFilm(true));
 $("f-film-change").addEventListener("input",()=>{if(changeNote){changeNote="";syncDay()}growBox("f-film-change")});
 $("f-film-undo").addEventListener("click",()=>{const f=draft.films[filmFor],p=f&&f.prev;if(!p)return;f.prev={art:f.art,made:f.made,newer:!p.newer};f.art=p.art;f.text=f.made=p.made;$("f-film-text").value=f.text;filmNote=changeNote="";syncDay();playFilm(filmFor==="end")});
-function openEditor(ev,from){
+/* A new event on the day of a standard date, or with its name and no day yet: offer to make that one your own instead, so
+   there are not two. Not for a private event, as a standard date is shared, nor for one hidden from Everything, nor for the
+   clocks changing unless that is what was typed. */
+const plain=t=>String(t).toLowerCase().replace(/\(substitute day\)/,"").replace(/[^a-z0-9]/g,"");
+function findTwin(){
+  if(editing||draft.auto||draft.priv||draft.mode!=="day"||$("f-film-make").disabled||$("f-art-go").disabled)return null;
+  const name=plain($("f-title").value),v=$("f-date").value,at=/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split("-").map(Number).join("-"):"";
+  const named=e=>!!name&&(plain(e.std.title)===name||plain(e.title)===name),there=e=>[e.y,e.m,e.d].join("-")===at;
+  const list=autoEvs.filter(e=>!hidden.includes(e.id)&&e.id!==draft.noTwin&&(at?there(e)&&(named(e)||!/^x-clocks/.test(e.id)):named(e)));
+  return list.find(named)||list.find(e=>e.kind==="bank")||list[0]||null}
+function drawTwin(){
+  const e=findTwin();$("f-twin").hidden=!e;if(!e){$("f-twin").dataset.id="";return}
+  $("f-twin").dataset.id=e.id;const std=e.std.title,nm=e.title===std?std:e.title+" ("+std+")";
+  const t=nm+" is already here"+($("f-date").value?" on this day":", on "+whenText(e,new Date(e.y,e.m-1,e.d)))+". Make that one your own instead? It shows on both phones, and keeps what you have filled in.";
+  if($("f-twin-text").textContent!==t)$("f-twin-text").textContent=t}
+/* moves to the standard date's own form, taking along whatever has been typed or chosen so far */
+function useTwin(){
+  const e=findEv($("f-twin").dataset.id);if(!e||!e.auto)return;
+  const was=draft,val=id=>$(id).value,typed=val("f-title").trim(),kept={},pick=locPick,film={k:val("f-film"),place:val("f-film-place")};
+  ["f-time","f-loc","f-note"].forEach(id=>{if(val(id).trim())kept[id]=val(id)});if(val("f-scene")!=="auto")kept["f-scene"]=val("f-scene");const big=$("f-important").checked;
+  openEditor(e,null,true);
+  if(typed&&plain(typed)!==plain(e.std.title))$("f-title").value=typed;
+  Object.keys(kept).forEach(id=>{$(id).value=kept[id]});if(kept["f-loc"]){locPick=pick;drawPick()}if(big)$("f-important").checked=true;
+  if(was.icon!=="⭐")draft.icon=was.icon;if(was.color!==was.firstColor)draft.color=was.color;if(was.transport)draft.transport=was.transport;if(was.flags.length)draft.flags=was.flags;
+  if(was.art){draft.art=was.art;draft.artText=was.artText;$("f-art-text").value=was.artText;$("f-art-go").textContent="Draw it again"}
+  if(was.noconf)draft.noconf=true;
+  if(film.k!=="auto"||was.films.own.text||was.films.end.text){draft.films=was.films;$("f-film").value=film.k;$("f-film-place").value=film.place;filmFor=""}
+  drawFlags();showMoreIcons(ALL_MORE.includes(draft.icon));syncForm()}
+$("f-twin-yes").addEventListener("click",useTwin);
+["input","change"].forEach(k=>$("f-date").addEventListener(k,()=>drawTwin()));
+$("f-twin-no").addEventListener("click",()=>{draft.noTwin=$("f-twin").dataset.id;syncForm()});
+/* swap: the form is already open and changes to another date */
+function openEditor(ev,from,swap){
   if(!canWrite)return;
   buildForm();
-  back=from||null;history.pushState({oc:1},"");
+  if(!swap){back=from||null;history.pushState({oc:1},"")}
   editing=ev?ev.id:null;const now=new Date(),pad=n=>String(n).padStart(2,"0");
   $("f-me-wrap").hidden=!!me||!!ev;$("f-myname").value="";
   const known=Object.keys(profiles).filter(id=>!profiles[id].taken);
@@ -2019,7 +2054,7 @@ function openEditor(ev,from){
   $("f-by").innerHTML='<option value="">Nobody recorded</option>'+Object.keys(profiles).map(id=>'<option value="'+esc(id)+'">'+esc(profiles[id].name)+(id===me?" (you)":"")+"</option>").join("");
   $("f-by").value=ev&&profiles[ev.by]?ev.by:"";
   if(ev&&ev.createdAt){const c=new Date(ev.createdAt);$("f-added").value=c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate())}else $("f-added").value="";
-  draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};
+  draft=ev?{mode:ev.mode||"day",icon:ev.icon,color:ev.color,transport:ev.transport||"",priv:!!ev.priv,auto:!!ev.auto,flags:flagsOf(ev),art:safeArt(ev.art),artText:ev.artText||""}:{mode:"day",icon:"⭐",transport:"",priv:false,flags:[],color:COLORS[events.length%COLORS.length].id,art:"",artText:""};draft.firstColor=draft.color;
   draft.noconf=draft.hadConf=!!(ev&&ev.noconf);loadFilm(ev);
   $("f-art-text").value=draft.artText;artNote="";$("f-art-go").disabled=false;$("f-art-go").textContent=draft.art?"Draw it again":"Draw it";
   $("form-title").textContent=ev?(ev.auto?"Make it your own":"Edit date"):"New date";$("form").classList.toggle("autoedit",!!(ev&&ev.auto));
@@ -2429,7 +2464,7 @@ $("gate-form").addEventListener("submit",async e=>{
 });
 
 /* pick up new versions without a reload button: compare the build stamp when the app is opened */
-const BUILD="1798742213";
+const BUILD="1798743130";
 /* the menu shows which version is running and what the last update check found, so a stuck update can be seen */
 const hhmm=d=>d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"});
 function buildLabel(v){const d=new Date(+v*1000);return isNaN(d.getTime())?String(v):d.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" at "+hhmm(d)}
