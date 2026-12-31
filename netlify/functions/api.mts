@@ -458,6 +458,17 @@ export default async (req: Request, context: Context) => {
     return json({ ok: true });
   }
 
+  // Standard dates a phone keeps out of its Everything list. Stored under that phone's key, so it is that phone's choice alone.
+  if (head === "hide" && req.method === "PUT") {
+    if (!keyHash) return json({ error: "key" }, 400);
+    if (!id || !/^[a-z0-9-]{1,60}$/.test(id)) return json({ error: "bad id" }, 400);
+    const b = (await req.json().catch(() => ({}))) as { on?: unknown };
+    const list = (((await s.get("hide/" + keyHash, { type: "json" })) as string[] | null) || []).filter((x) => x !== id);
+    if (b.on) list.push(id);
+    await s.setJSON("hide/" + keyHash, list.slice(-80));
+    return json({ ok: true });
+  }
+
   // Only for copies of the app from before 31 December 2026, which could put a standard date on their own list.
   if (head === "pins" && req.method === "PUT") {
     if (!keyHash) return json({ error: "key" }, 400);
@@ -477,13 +488,14 @@ export default async (req: Request, context: Context) => {
     // everything is asked for at once rather than one thing after another
     const all = async (prefix: string) =>
       Promise.all((await s.list({ prefix })).blobs.map(async (b) => ({ key: b.key, data: (await s.get(b.key, { type: "json" })) as Record<string, unknown> | null })));
-    const [evs, pfs, aos, act, revNow, myPins] = await Promise.all([
+    const [evs, pfs, aos, act, revNow, myPins, myHidden] = await Promise.all([
       all("ev/"),
       all("pf/"),
       all("ao/"),
       s.get("act", { type: "json" }),
       s.get("meta/rev"),
       keyHash ? s.get("pin/" + keyHash, { type: "json" }) : null,
+      keyHash ? s.get("hide/" + keyHash, { type: "json" }) : null,
     ]);
     const events = evs
       .map(({ key, data }) => {
@@ -517,7 +529,7 @@ export default async (req: Request, context: Context) => {
       .filter((a) => (!a.owner || a.owner === keyHash) && Date.now() - a.t < KEEP)
       .map(({ k, owner, ...rest }) => ({ ...rest, mine: !!keyHash && k === keyHash }));
     const pins = Array.isArray(myPins) ? myPins.filter((x) => typeof x === "string") : [];
-    return json({ rev: revNow || "0", events, profiles, auto, pins, activity, hasAdmin: !!cfg.adminHash, admin: isAdmin });
+    return json({ rev: revNow || "0", events, profiles, auto, pins, hidden: Array.isArray(myHidden) ? myHidden : [], activity, hasAdmin: !!cfg.adminHash, admin: isAdmin });
   }
 
   if (!id || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return json({ error: "bad id" }, 400);
